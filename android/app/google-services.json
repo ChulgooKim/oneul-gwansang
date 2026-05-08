@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "829377431010",
+    "project_id": "fortune-app-13ca5",
+    "storage_bucket": "fortune-app-13ca5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:829377431010:android:43cb494bac1192b21e25bb",
+        "android_client_info": {
+          "package_name": "com.kcgkyg.fortune_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDa_x084ITt4f7hYlySB76xaYCklowHN7o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

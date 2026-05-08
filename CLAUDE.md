@@ -63,16 +63,16 @@ Claude API 호출은 **반드시 Firebase Functions 경유**. 앱 빌드에 키�
 1. **재방문/체류 시간 ↑ 인가** (광고 노출 기회)
 2. **AI API 비용이 광고 수익을 잡아먹지 않는가** (분석 결과는 캐싱)
 
-## Firebase 연동 상태
+## Firebase 연동
 
-⚠️ **현재 미연동.** Firebase 콘솔에 프로젝트는 생성됨, FlutterFire CLI로 코드 연결 필요.
+연결 완료. 프로젝트: `fortune-app-13ca5` (Android only).
 
-연결 시:
+설정 재생성이 필요하면 (예: 패키지명 변경 시):
 ```bash
-dart pub global activate flutterfire_cli
-flutterfire configure
+flutterfire configure --project=fortune-app-13ca5 --platforms=android --yes
 ```
-이후 `lib/main.dart`의 `Firebase.initializeApp` 주석 해제 + `firebase_options.dart` 생성됨.
+
+`lib/firebase_options.dart`와 `android/app/google-services.json`은 자동 생성물이지만 **커밋한다** (앱 식별자일 뿐, 보안 시크릿이 아님). 진짜 시크릿(서비스 계정 키, Claude API 키)은 `.gitignore`에 의해 차단됨.
 
 ## Android 패키지
 
