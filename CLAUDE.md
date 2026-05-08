@@ -32,11 +32,22 @@ lib/
 ├── core/
 │   ├── router/app_router.dart  # go_router config (Riverpod-provided)
 │   └── theme/app_theme.dart    # 다크 + 보라/금 톤 (운세 앱 분위기 + MZ 위트)
-└── features/
-    ├── onboarding/             # 생년월일/성별 입력 (최초 1회)
-    ├── home/                   # 일일 운세 (재방문 진입점)
-    ├── camera/                 # 얼굴 사진 촬영/선택
-    └── result/                 # 관상 분석 결과 + 공유 카드
+├── features/
+│   ├── splash/                 # 프로필 존재 여부로 라우팅 분기
+│   ├── onboarding/             # 생년월일/성별 입력 (최초 1회)
+│   ├── home/                   # 일일 운세 (재방문 진입점)
+│   ├── camera/                 # 얼굴 사진 촬영/선택
+│   └── result/                 # 관상 분석 결과 + 공유 카드
+└── shared/
+    ├── models/                 # UserProfile 등 데이터 클래스
+    └── services/               # SharedPreferences, Cloud Functions wrapper
+```
+
+```
+functions/                      # Firebase Cloud Functions (TypeScript, Node 22)
+├── src/index.ts                # Callable functions (region: asia-northeast3)
+├── package.json
+└── tsconfig.json               # outDir: lib/ (gitignored)
 ```
 
 **State management**: Riverpod (`flutter_riverpod`). 모든 의존성(라우터, 서비스)은 Provider로 주입.
@@ -73,6 +84,17 @@ flutterfire configure --project=fortune-app-13ca5 --platforms=android --yes
 ```
 
 `lib/firebase_options.dart`와 `android/app/google-services.json`은 자동 생성물이지만 **커밋한다** (앱 식별자일 뿐, 보안 시크릿이 아님). 진짜 시크릿(서비스 계정 키, Claude API 키)은 `.gitignore`에 의해 차단됨.
+
+### Cloud Functions (asia-northeast3)
+
+```bash
+cd functions && npm run build         # TypeScript 컴파일
+cd functions && npm run deploy        # Firebase 배포 (Blaze 플랜 필요)
+firebase functions:log                # 실시간 로그 확인
+firebase functions:secrets:set ANTHROPIC_API_KEY  # API 키 안전 등록
+```
+
+**서울 리전(`asia-northeast3`) 고정** — 한국 사용자 latency 최적화. Flutter 측에서도 `FirebaseFunctions.instanceFor(region: 'asia-northeast3')`로 호출.
 
 ## Android 패키지
 
