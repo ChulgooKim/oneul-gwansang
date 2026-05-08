@@ -42,6 +42,7 @@ export const generateDailyFortune = onCall<
   {
     region: 'asia-northeast3',
     secrets: [anthropicKey],
+    invoker: 'public',
   },
   async (request) => {
     if (!request.auth) {
