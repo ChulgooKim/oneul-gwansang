@@ -2,6 +2,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/user_profile.dart';
+import 'user_profile_service.dart';
 
 class FortuneScores {
   final int wealth;
@@ -57,3 +58,11 @@ class FortuneService {
 }
 
 final fortuneServiceProvider = Provider((_) => FortuneService());
+
+final dailyFortuneProvider = FutureProvider<DailyFortune>((ref) async {
+  final profile = await ref.watch(userProfileProvider.future);
+  if (profile == null) {
+    throw StateError('프로필이 설정되지 않았습니다');
+  }
+  return ref.read(fortuneServiceProvider).generateDailyFortune(profile);
+});
