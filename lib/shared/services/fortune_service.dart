@@ -1,4 +1,6 @@
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/user_profile.dart';
@@ -44,16 +46,25 @@ class FortuneService {
       FirebaseFunctions.instanceFor(region: 'asia-northeast3');
 
   Future<DailyFortune> generateDailyFortune(UserProfile profile) async {
-    final callable = _functions.httpsCallable('generateDailyFortune');
-    final result = await callable.call<dynamic>({
-      'birthDate': profile.birthDate.toIso8601String(),
-      'gender': profile.gender.name,
-      if (profile.birthTime != null)
-        'birthTime':
-            '${profile.birthTime!.hour}:${profile.birthTime!.minute}',
-    });
-    final data = Map<String, dynamic>.from(result.data as Map);
-    return DailyFortune.fromJson(data);
+    final auth = FirebaseAuth.instance.currentUser;
+    debugPrint('[fortune] calling fn — uid=${auth?.uid ?? "NULL"}, '
+        'isAnonymous=${auth?.isAnonymous ?? "?"}');
+    final callable = _functions.httpsCallable('dailyFortune');
+    try {
+      final result = await callable.call<dynamic>({
+        'birthDate': profile.birthDate.toIso8601String(),
+        'gender': profile.gender.name,
+        if (profile.birthTime != null)
+          'birthTime':
+              '${profile.birthTime!.hour}:${profile.birthTime!.minute}',
+      });
+      debugPrint('[fortune] fn ok — data=${result.data}');
+      final data = Map<String, dynamic>.from(result.data as Map);
+      return DailyFortune.fromJson(data);
+    } catch (e, st) {
+      debugPrint('[fortune] fn error — $e\n$st');
+      rethrow;
+    }
   }
 }
 

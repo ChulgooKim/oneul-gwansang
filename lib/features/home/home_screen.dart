@@ -54,6 +54,8 @@ class _HomeBody extends ConsumerWidget {
           _ProfileSummary(profile: profile),
           const SizedBox(height: 16),
           fortuneAsync.when(
+            skipLoadingOnReload: false,
+            skipLoadingOnRefresh: false,
             loading: () => const _FortuneCard(child: _LoadingBody()),
             error: (e, _) => _FortuneCard(
               child: _ErrorBody(

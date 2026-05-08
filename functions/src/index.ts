@@ -1,9 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { logger } from 'firebase-functions/v2';
-import { defineSecret } from 'firebase-functions/params';
-import { HttpsError, onCall } from 'firebase-functions/v2/https';
-
-const anthropicKey = defineSecret('ANTHROPIC_API_KEY');
+import * as functions from 'firebase-functions/v1';
 
 interface DailyFortuneRequest {
   birthDate: string;
@@ -35,106 +31,115 @@ const SYSTEM_PROMPT = `당신은 따뜻하고 위트 있는 한국 운세 작성
 
 반드시 submit_fortune 도구를 사용해 결과를 제출하세요.`;
 
-export const generateDailyFortune = onCall<
-  DailyFortuneRequest,
-  Promise<DailyFortuneResponse>
->(
-  {
-    region: 'asia-northeast3',
-    secrets: [anthropicKey],
-    invoker: 'public',
-  },
-  async (request) => {
-    if (!request.auth) {
-      throw new HttpsError('unauthenticated', '로그인이 필요합니다');
-    }
+const runtimeOpts: functions.RuntimeOptions = {
+  secrets: ['ANTHROPIC_API_KEY'],
+  timeoutSeconds: 60,
+  memory: '256MB',
+};
 
-    const { birthDate, gender, birthTime } = request.data;
-    if (!birthDate || !gender) {
-      throw new HttpsError(
-        'invalid-argument',
-        'birthDate와 gender는 필수입니다',
-      );
-    }
+export const dailyFortune = functions
+  .region('asia-northeast3')
+  .runWith(runtimeOpts)
+  .https.onCall(
+    async (
+      data: DailyFortuneRequest,
+      context: functions.https.CallableContext,
+    ): Promise<DailyFortuneResponse> => {
+      if (!context.auth) {
+        throw new functions.https.HttpsError(
+          'unauthenticated',
+          '로그인이 필요합니다',
+        );
+      }
 
-    const today = new Date().toISOString().slice(0, 10);
-    const userMessage = [
-      `생년월일: ${birthDate.slice(0, 10)}`,
-      `성별: ${gender === 'male' ? '남' : '여'}`,
-      birthTime ? `태어난 시간: ${birthTime}` : '태어난 시간: 모름',
-      `오늘 날짜: ${today}`,
-      '',
-      '이 사람의 오늘 운세를 작성해주세요.',
-    ].join('\n');
+      const { birthDate, gender, birthTime } = data;
+      if (!birthDate || !gender) {
+        throw new functions.https.HttpsError(
+          'invalid-argument',
+          'birthDate와 gender는 필수입니다',
+        );
+      }
 
-    const client = new Anthropic({ apiKey: anthropicKey.value() });
+      const today = new Date().toISOString().slice(0, 10);
+      const userMessage = [
+        `생년월일: ${birthDate.slice(0, 10)}`,
+        `성별: ${gender === 'male' ? '남' : '여'}`,
+        birthTime ? `태어난 시간: ${birthTime}` : '태어난 시간: 모름',
+        `오늘 날짜: ${today}`,
+        '',
+        '이 사람의 오늘 운세를 작성해주세요.',
+      ].join('\n');
 
-    const response = await client.messages.create({
-      model: 'claude-haiku-4-5',
-      max_tokens: 1024,
-      system: SYSTEM_PROMPT,
-      tools: [
-        {
-          name: 'submit_fortune',
-          description: '사용자에게 보여줄 오늘의 운세를 제출합니다.',
-          input_schema: {
-            type: 'object',
-            properties: {
-              fortune: {
-                type: 'string',
-                description: '오늘의 운세 본문 (3-4문장, 친근한 반말체)',
-              },
-              scores: {
-                type: 'object',
-                properties: {
-                  wealth: {
-                    type: 'integer',
-                    description: '재물운 0-100',
-                    minimum: 0,
-                    maximum: 100,
-                  },
-                  love: {
-                    type: 'integer',
-                    description: '연애/대인운 0-100',
-                    minimum: 0,
-                    maximum: 100,
-                  },
-                  health: {
-                    type: 'integer',
-                    description: '건강운 0-100',
-                    minimum: 0,
-                    maximum: 100,
-                  },
-                  total: {
-                    type: 'integer',
-                    description: '총운 0-100',
-                    minimum: 0,
-                    maximum: 100,
-                  },
+      const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+
+      const response = await client.messages.create({
+        model: 'claude-haiku-4-5',
+        max_tokens: 1024,
+        system: SYSTEM_PROMPT,
+        tools: [
+          {
+            name: 'submit_fortune',
+            description: '사용자에게 보여줄 오늘의 운세를 제출합니다.',
+            input_schema: {
+              type: 'object',
+              properties: {
+                fortune: {
+                  type: 'string',
+                  description: '오늘의 운세 본문 (3-4문장, 친근한 반말체)',
                 },
-                required: ['wealth', 'love', 'health', 'total'],
+                scores: {
+                  type: 'object',
+                  properties: {
+                    wealth: {
+                      type: 'integer',
+                      description: '재물운 0-100',
+                      minimum: 0,
+                      maximum: 100,
+                    },
+                    love: {
+                      type: 'integer',
+                      description: '연애/대인운 0-100',
+                      minimum: 0,
+                      maximum: 100,
+                    },
+                    health: {
+                      type: 'integer',
+                      description: '건강운 0-100',
+                      minimum: 0,
+                      maximum: 100,
+                    },
+                    total: {
+                      type: 'integer',
+                      description: '총운 0-100',
+                      minimum: 0,
+                      maximum: 100,
+                    },
+                  },
+                  required: ['wealth', 'love', 'health', 'total'],
+                },
               },
+              required: ['fortune', 'scores'],
             },
-            required: ['fortune', 'scores'],
           },
-        },
-      ],
-      tool_choice: { type: 'tool', name: 'submit_fortune' },
-      messages: [{ role: 'user', content: userMessage }],
-    });
+        ],
+        tool_choice: { type: 'tool', name: 'submit_fortune' },
+        messages: [{ role: 'user', content: userMessage }],
+      });
 
-    const toolUse = response.content.find((b) => b.type === 'tool_use');
-    if (!toolUse || toolUse.type !== 'tool_use') {
-      logger.error('Tool use missing in response', { content: response.content });
-      throw new HttpsError('internal', 'AI 응답 형식 오류');
-    }
+      const toolUse = response.content.find((b) => b.type === 'tool_use');
+      if (!toolUse || toolUse.type !== 'tool_use') {
+        functions.logger.error('Tool use missing in response', {
+          content: response.content,
+        });
+        throw new functions.https.HttpsError('internal', 'AI 응답 형식 오류');
+      }
 
-    logger.info('Fortune generated', {
-      uid: request.auth.uid,
-      input_tokens: response.usage.input_tokens,
-      output_tokens: response.usage.output_tokens,
-    });
+      functions.logger.info('Fortune generated', {
+        uid: context.auth.uid,
+        input_tokens: response.usage.input_tokens,
+        output_tokens: response.usage.output_tokens,
+      });
 
-    return toolUse.input as DailyFortuneResponse;
-  },
-);
+      return toolUse.input as DailyFortuneResponse;
+    },
+  );
