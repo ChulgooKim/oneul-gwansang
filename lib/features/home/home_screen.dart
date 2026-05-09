@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../shared/models/user_profile.dart';
 import '../../shared/services/fortune_service.dart';
 import '../../shared/services/user_profile_service.dart';
+import '../../shared/widgets/fortune_card.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -47,31 +48,42 @@ class _HomeBody extends ConsumerWidget {
     final fortuneAsync = ref.watch(dailyFortuneProvider);
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _ProfileSummary(profile: profile),
-          const SizedBox(height: 16),
           fortuneAsync.when(
             skipLoadingOnReload: false,
             skipLoadingOnRefresh: false,
-            loading: () => const _FortuneCard(child: _LoadingBody()),
-            error: (e, _) => _FortuneCard(
+            loading: () => const _PlaceholderShell(child: _LoadingBody()),
+            error: (e, _) => _PlaceholderShell(
               child: _ErrorBody(
                 message: '$e',
                 onRetry: () => ref.invalidate(dailyFortuneProvider),
               ),
             ),
-            data: (f) => _FortuneCard(child: _FortuneBody(fortune: f)),
+            data: (f) => _TappableCard(
+              onTap: () => context.go('/result'),
+              child: FortuneCard(
+                fortune: f,
+                profile: profile,
+                variant: FortuneCardVariant.home,
+              ),
+            ),
           ),
           const SizedBox(height: 24),
-          FilledButton(
+          FilledButton.icon(
             onPressed: () => context.go('/camera'),
             style: FilledButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 16),
+              backgroundColor: const Color(0xFF6B46C1),
+              foregroundColor: Colors.white,
             ),
-            child: const Text('관상 보기'),
+            icon: const Icon(Icons.face_retouching_natural),
+            label: const Text(
+              '관상 보기',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            ),
           ),
           const SizedBox(height: 8),
           TextButton(
@@ -89,43 +101,49 @@ class _HomeBody extends ConsumerWidget {
   }
 }
 
-class _ProfileSummary extends StatelessWidget {
-  final UserProfile profile;
-  const _ProfileSummary({required this.profile});
+/// 카드를 탭하면 결과 화면으로 이동. 시각적으로는 카드 그대로지만 잉크 효과를 위에 얹는다.
+class _TappableCard extends StatelessWidget {
+  final Widget child;
+  final VoidCallback onTap;
+  const _TappableCard({required this.child, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    final d = profile.birthDate;
-    final dateStr = '${d.year}-'
-        '${d.month.toString().padLeft(2, '0')}-'
-        '${d.day.toString().padLeft(2, '0')}';
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            const Icon(Icons.person_outline, size: 20),
-            const SizedBox(width: 12),
-            Text('$dateStr · ${profile.gender.label}',
-                style: const TextStyle(fontSize: 14)),
-          ],
+    return Stack(
+      children: [
+        child,
+        Positioned.fill(
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: onTap,
+              splashColor: const Color(0xFFD4AF37).withValues(alpha: 0.15),
+              highlightColor: const Color(0xFFD4AF37).withValues(alpha: 0.05),
+            ),
+          ),
         ),
-      ),
+      ],
     );
   }
 }
 
-class _FortuneCard extends StatelessWidget {
+class _PlaceholderShell extends StatelessWidget {
   final Widget child;
-  const _FortuneCard({required this.child});
+  const _PlaceholderShell({required this.child});
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: child,
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1A1424),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: const Color(0xFFD4AF37).withValues(alpha: 0.18),
+        ),
       ),
+      child: child,
     );
   }
 }
@@ -170,59 +188,6 @@ class _ErrorBody extends StatelessWidget {
         const SizedBox(height: 12),
         OutlinedButton(onPressed: onRetry, child: const Text('다시 시도')),
       ],
-    );
-  }
-}
-
-class _FortuneBody extends StatelessWidget {
-  final DailyFortune fortune;
-  const _FortuneBody({required this.fortune});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const Icon(Icons.auto_awesome, size: 20),
-            const SizedBox(width: 8),
-            Text('총운 ${fortune.scores.total}',
-                style: const TextStyle(
-                    fontSize: 16, fontWeight: FontWeight.bold)),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Text(fortune.fortune, style: const TextStyle(fontSize: 15, height: 1.5)),
-        const SizedBox(height: 20),
-        Row(
-          children: [
-            _ScoreItem(label: '재물', value: fortune.scores.wealth),
-            _ScoreItem(label: '연애', value: fortune.scores.love),
-            _ScoreItem(label: '건강', value: fortune.scores.health),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _ScoreItem extends StatelessWidget {
-  final String label;
-  final int value;
-  const _ScoreItem({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Column(
-        children: [
-          Text(label,
-              style: const TextStyle(fontSize: 12, color: Colors.white60)),
-          const SizedBox(height: 4),
-          Text('$value', style: const TextStyle(fontSize: 18)),
-        ],
-      ),
     );
   }
 }
