@@ -26,6 +26,7 @@ class AdService {
       request: const AdRequest(),
       adLoadCallback: InterstitialAdLoadCallback(
         onAdLoaded: (ad) {
+          debugPrint('[ad] interstitial loaded');
           _interstitial = ad;
           _interstitialLoading = false;
         },
@@ -43,9 +44,14 @@ class AdService {
   Future<void> showInterstitial({required VoidCallback onComplete}) async {
     final ad = _interstitial;
     if (ad == null) {
+      debugPrint('[ad] interstitial not ready '
+          '(loading=$_interstitialLoading) — skipping');
+      // 다음 시도를 위해 다시 로드 시작
+      preloadInterstitial();
       onComplete();
       return;
     }
+    debugPrint('[ad] showing interstitial');
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (ad) {
         ad.dispose();

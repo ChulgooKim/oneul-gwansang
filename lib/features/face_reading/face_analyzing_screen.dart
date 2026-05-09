@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../shared/services/ad_service.dart';
 import 'face_reading_controller.dart';
 import 'face_reading_service.dart';
 
@@ -24,6 +26,8 @@ class _FaceAnalyzingScreenState extends ConsumerState<FaceAnalyzingScreen> {
   @override
   void initState() {
     super.initState();
+    // Vision 호출과 광고 로드를 병렬로 — 분석 끝날 즈음엔 광고 준비됨.
+    unawaited(ref.read(adServiceProvider).preloadInterstitial());
     _run();
   }
 
@@ -34,7 +38,12 @@ class _FaceAnalyzingScreenState extends ConsumerState<FaceAnalyzingScreen> {
       // 결과를 컨트롤러에 저장 (라우팅 사이 데이터 전달용)
       ref.read(faceReadingResultProvider.notifier).set(result);
       if (!mounted) return;
-      context.go('/face-result');
+      // 결과 보여주기 직전에 전면광고. 광고 미준비 시 즉시 통과.
+      await ref.read(adServiceProvider).showInterstitial(
+        onComplete: () {
+          if (mounted) context.go('/face-result');
+        },
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {
