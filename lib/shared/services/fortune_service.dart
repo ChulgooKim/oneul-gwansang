@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/user_profile.dart';
 import 'user_profile_service.dart';
@@ -25,6 +28,13 @@ class FortuneScores {
         health: (json['health'] as num).toInt(),
         total: (json['total'] as num).toInt(),
       );
+
+  Map<String, dynamic> toJson() => {
+        'wealth': wealth,
+        'love': love,
+        'health': health,
+        'total': total,
+      };
 }
 
 class DailyFortune {
@@ -39,13 +49,42 @@ class DailyFortune {
           Map<String, dynamic>.from(json['scores'] as Map),
         ),
       );
+
+  Map<String, dynamic> toJson() => {
+        'fortune': fortune,
+        'scores': scores.toJson(),
+      };
 }
 
 class FortuneService {
+  static const _cacheKey = 'daily_fortune_cache_v1';
+
   final FirebaseFunctions _functions =
       FirebaseFunctions.instanceFor(region: 'asia-northeast3');
 
   Future<DailyFortune> generateDailyFortune(UserProfile profile) async {
+    final today = _todayInKorea();
+
+    final cached = await _readLocalCache(today);
+    if (cached != null) {
+      debugPrint('[fortune] local cache hit for $today');
+      return cached;
+    }
+
+    final result = await _callFunction(profile);
+    await _writeLocalCache(today, result);
+    return result;
+  }
+
+  /// 캐시 무시하고 강제로 새로 호출. 운세 새로고침 버튼용.
+  Future<DailyFortune> refreshDailyFortune(UserProfile profile) async {
+    final today = _todayInKorea();
+    final result = await _callFunction(profile);
+    await _writeLocalCache(today, result);
+    return result;
+  }
+
+  Future<DailyFortune> _callFunction(UserProfile profile) async {
     final auth = FirebaseAuth.instance.currentUser;
     debugPrint('[fortune] calling fn — uid=${auth?.uid ?? "NULL"}, '
         'isAnonymous=${auth?.isAnonymous ?? "?"}');
@@ -58,13 +97,44 @@ class FortuneService {
           'birthTime':
               '${profile.birthTime!.hour}:${profile.birthTime!.minute}',
       });
-      debugPrint('[fortune] fn ok — data=${result.data}');
+      debugPrint('[fortune] fn ok');
       final data = Map<String, dynamic>.from(result.data as Map);
       return DailyFortune.fromJson(data);
     } catch (e, st) {
       debugPrint('[fortune] fn error — $e\n$st');
       rethrow;
     }
+  }
+
+  /// YYYY-MM-DD in Asia/Seoul (KST = UTC+9). 한국 자정 기준 날짜 경계.
+  String _todayInKorea() {
+    final kr = DateTime.now().toUtc().add(const Duration(hours: 9));
+    final m = kr.month.toString().padLeft(2, '0');
+    final d = kr.day.toString().padLeft(2, '0');
+    return '${kr.year}-$m-$d';
+  }
+
+  Future<DailyFortune?> _readLocalCache(String date) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_cacheKey);
+    if (raw == null) return null;
+    try {
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      if (map['date'] != date) return null;
+      return DailyFortune.fromJson(
+        Map<String, dynamic>.from(map['fortune'] as Map),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _writeLocalCache(String date, DailyFortune fortune) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _cacheKey,
+      jsonEncode({'date': date, 'fortune': fortune.toJson()}),
+    );
   }
 }
 

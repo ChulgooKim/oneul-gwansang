@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -6,6 +7,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../shared/models/face_reading.dart';
 
@@ -15,36 +17,51 @@ import '../../shared/models/face_reading.dart';
 /// 2. `analyzeFace` 콜러블 호출 (서버에서 분석 후 사진 즉시 삭제)
 /// 3. `FaceReading` 반환
 ///
-/// 캐시는 `users/{uid}/faceReading/result` 도큐먼트 — 얼굴은 매일 변하지 않으므로
-/// uid 단위로만 캐싱한다.
+/// 서버 캐시는 `users/{uid}/faceReading/result` 에 저장되지만 현재 NOT_FOUND로 깨져 있어
+/// 클라이언트(SharedPreferences)에 미러링한다. 키는 uid별로 분리해서
+/// 디바이스를 다른 사용자가 써도 캐시가 섞이지 않게.
 class FaceReadingService {
+  static const _cachePrefix = 'face_reading_cache_v1_';
+
   final FirebaseFunctions _functions =
       FirebaseFunctions.instanceFor(region: 'asia-northeast3');
   final FirebaseStorage _storage = FirebaseStorage.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  /// 사진 없이 Firestore 캐시만 직접 조회. 캐시 미스면 `null`.
-  ///
-  /// 카메라 화면에 진입하기 전에 먼저 호출해서, 이미 분석된 사용자에게는
-  /// 사진 촬영을 다시 요구하지 않도록 한다.
+  /// 캐시 조회 — 로컬 우선, 미스면 Firestore 폴백 (서버 fix되면 활용).
   Future<FaceReading?> fetchCached() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
       throw StateError('로그인이 필요합니다');
     }
-    final snap = await _firestore
-        .collection('users')
-        .doc(user.uid)
-        .collection('faceReading')
-        .doc('result')
-        .get();
-    if (!snap.exists) return null;
-    final data = snap.data();
-    if (data == null) return null;
-    final category = data['category'];
-    final description = data['description'];
-    if (category is! String || description is! String) return null;
-    return FaceReading(category: category, description: description);
+
+    final local = await _readLocalCache(user.uid);
+    if (local != null) {
+      debugPrint('[face] local cache hit');
+      return local;
+    }
+
+    try {
+      final snap = await _firestore
+          .collection('users')
+          .doc(user.uid)
+          .collection('faceReading')
+          .doc('result')
+          .get();
+      if (!snap.exists) return null;
+      final data = snap.data();
+      if (data == null) return null;
+      final category = data['category'];
+      final description = data['description'];
+      if (category is! String || description is! String) return null;
+      final reading = FaceReading(category: category, description: description);
+      // 서버에서 가져온 결과도 로컬에 미러링.
+      await _writeLocalCache(user.uid, reading);
+      return reading;
+    } catch (e) {
+      debugPrint('[face] firestore cache read failed: $e');
+      return null;
+    }
   }
 
   /// 얼굴 사진 → 업로드 → 분석 → 결과.
@@ -76,9 +93,11 @@ class FaceReadingService {
       final result = await callable.call<dynamic>({
         'storagePath': storagePath,
       });
-      debugPrint('[face] fn ok — data=${result.data}');
+      debugPrint('[face] fn ok');
       final data = Map<String, dynamic>.from(result.data as Map);
-      return FaceReading.fromJson(data);
+      final reading = FaceReading.fromJson(data);
+      await _writeLocalCache(uid, reading);
+      return reading;
     } catch (e, st) {
       debugPrint('[face] fn error — $e\n$st');
       // 함수가 도중에 실패해 삭제를 못 했을 수 있으니 클라이언트가 정리 시도
@@ -89,6 +108,23 @@ class FaceReadingService {
       }
       rethrow;
     }
+  }
+
+  Future<FaceReading?> _readLocalCache(String uid) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('$_cachePrefix$uid');
+    if (raw == null) return null;
+    try {
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      return FaceReading.fromJson(Map<String, dynamic>.from(map));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _writeLocalCache(String uid, FaceReading reading) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('$_cachePrefix$uid', jsonEncode(reading.toJson()));
   }
 
   String _extensionOf(String path) {
