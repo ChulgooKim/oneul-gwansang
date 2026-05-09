@@ -5,28 +5,29 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg"
     android:orientation="horizontal"
-    android:padding="6dp">
+    android:padding="4dp">
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"
-        android:layout_margin="2dp"
+        android:layout_margin="1dp"
         android:background="@drawable/widget_score_chip"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="4dp">
+        android:padding="2dp">
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textSize="9sp"
+            android:textSize="11sp"
+            android:textStyle="bold"
             android:textColor="@color/widget_white_70"
             android:text="재물" />
         <TextView
             android:id="@+id/score_wealth"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textSize="18sp"
+            android:textSize="22sp"
             android:textStyle="bold"
             android:textColor="@color/widget_white"
             android:text="--" />
@@ -36,22 +37,23 @@
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"
-        android:layout_margin="2dp"
+        android:layout_margin="1dp"
         android:background="@drawable/widget_score_chip"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="4dp">
+        android:padding="2dp">
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textSize="9sp"
+            android:textSize="11sp"
+            android:textStyle="bold"
             android:textColor="@color/widget_white_70"
             android:text="연애" />
         <TextView
             android:id="@+id/score_love"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textSize="18sp"
+            android:textSize="22sp"
             android:textStyle="bold"
             android:textColor="@color/widget_white"
             android:text="--" />
@@ -61,22 +63,23 @@
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"
-        android:layout_margin="2dp"
+        android:layout_margin="1dp"
         android:background="@drawable/widget_score_chip"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="4dp">
+        android:padding="2dp">
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textSize="9sp"
+            android:textSize="11sp"
+            android:textStyle="bold"
             android:textColor="@color/widget_white_70"
             android:text="건강" />
         <TextView
             android:id="@+id/score_health"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textSize="18sp"
+            android:textSize="22sp"
             android:textStyle="bold"
             android:textColor="@color/widget_white"
             android:text="--" />
@@ -86,22 +89,23 @@
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"
-        android:layout_margin="2dp"
+        android:layout_margin="1dp"
         android:background="@drawable/widget_score_chip"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="4dp">
+        android:padding="2dp">
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textSize="9sp"
+            android:textSize="11sp"
+            android:textStyle="bold"
             android:textColor="@color/widget_gold_soft"
             android:text="총운" />
         <TextView
             android:id="@+id/score_total"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textSize="18sp"
+            android:textSize="22sp"
             android:textStyle="bold"
             android:textColor="@color/widget_gold"
             android:text="--" />
