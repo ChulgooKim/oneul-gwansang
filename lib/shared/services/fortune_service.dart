@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/user_profile.dart';
 import 'user_profile_service.dart';
+import 'widget_service.dart';
 
 class FortuneScores {
   final int wealth;
@@ -68,11 +69,13 @@ class FortuneService {
     final cached = await _readLocalCache(today);
     if (cached != null) {
       debugPrint('[fortune] local cache hit for $today');
+      await WidgetService().updateFortune(cached);
       return cached;
     }
 
     final result = await _callFunction(profile);
     await _writeLocalCache(today, result);
+    await WidgetService().updateFortune(result);
     return result;
   }
 
@@ -81,6 +84,7 @@ class FortuneService {
     final today = _todayInKorea();
     final result = await _callFunction(profile);
     await _writeLocalCache(today, result);
+    await WidgetService().updateFortune(result);
     return result;
   }
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_total_description">총운 점수만 표시</string>
+    <string name="widget_sub_scores_description">재물·연애·건강·총운 한눈에</string>
+    <string name="widget_headline_description">총운 + 오늘의 한 줄</string>
+</resources>

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/face_reading.dart';
 import '../models/user_profile.dart';
 import '../services/fortune_service.dart' show DailyFortune, FortuneScores;
+import '../utils/score_copy.dart';
 
 /// FortuneCard 사용 컨텍스트. 같은 데이터지만 화면에 따라 레이아웃·정보량이 다름.
 enum FortuneCardVariant {
@@ -95,7 +96,7 @@ class _HomeCard extends StatelessWidget {
                     const _EyebrowLabel('오늘의 총운'),
                     const SizedBox(height: 4),
                     Text(
-                      _scoreHeadline(fortune.scores.total),
+                      scoreHeadline(fortune.scores.total),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 18,
@@ -178,7 +179,7 @@ class _ResultCard extends StatelessWidget {
                     const _EyebrowLabel('오늘의 총운'),
                     const SizedBox(height: 6),
                     Text(
-                      _scoreHeadline(fortune.scores.total),
+                      scoreHeadline(fortune.scores.total),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 22,
@@ -188,7 +189,7 @@ class _ResultCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      _scoreSubline(fortune.scores.total),
+                      scoreSubline(fortune.scores.total),
                       style: const TextStyle(
                         color: Colors.white60,
                         fontSize: 13,
@@ -300,7 +301,7 @@ class _SharePreviewCard extends StatelessWidget {
                       const _BrandMark(),
                       const Spacer(),
                       Text(
-                        _todayLabel(),
+                        todayLabelKR(),
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.55),
                           fontSize: 12,
@@ -329,7 +330,7 @@ class _SharePreviewCard extends StatelessWidget {
                             const _EyebrowLabel('오늘의 총운'),
                             const SizedBox(height: 6),
                             Text(
-                              _scoreHeadline(fortune.scores.total),
+                              scoreHeadline(fortune.scores.total),
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 18,
@@ -882,23 +883,4 @@ class _GlowBlob extends StatelessWidget {
 // Helpers
 // ---------------------------------------------------------------------------
 
-String _scoreHeadline(int total) {
-  if (total >= 90) return '오늘은 우주가 너 편이야';
-  if (total >= 75) return '흐름이 좋아, 한 발 더 내디뎌';
-  if (total >= 60) return '잔잔하지만 단단한 하루';
-  if (total >= 45) return '평범 속에 작은 단서가 있어';
-  if (total >= 30) return '조심조심, 무리는 금물';
-  return '오늘은 쉬어가도 괜찮아';
-}
-
-String _scoreSubline(int total) {
-  if (total >= 75) return '기회가 보이면 망설이지 말 것';
-  if (total >= 50) return '기본기로도 충분한 하루';
-  if (total >= 30) return '기대치는 살짝 낮춰도 OK';
-  return '컨디션 회복이 곧 운';
-}
-
-String _todayLabel() {
-  final now = DateTime.now();
-  return '${now.year}.${now.month.toString().padLeft(2, '0')}.${now.day.toString().padLeft(2, '0')}';
-}
+// score_copy.dart의 공개 함수를 그대로 사용 (위젯과도 공유).

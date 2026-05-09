@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#1A1424</color>
+
+    <!-- Widget palette -->
+    <color name="widget_bg">#1A1424</color>
+    <color name="widget_bg_accent">#22184A</color>
+    <color name="widget_gold">#D4AF37</color>
+    <color name="widget_gold_soft">#F1D77A</color>
+    <color name="widget_purple">#6B46C1</color>
+    <color name="widget_white">#FFFFFF</color>
+    <color name="widget_white_70">#B3FFFFFF</color>
+    <color name="widget_white_55">#8CFFFFFF</color>
+    <color name="widget_gold_border">#33D4AF37</color>
 </resources>

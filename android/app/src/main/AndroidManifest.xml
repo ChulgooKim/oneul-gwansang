@@ -35,6 +35,41 @@
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="ca-app-pub-3940256099942544~3347511713" />
+
+        <!-- Home screen widgets — 3 variants. Data fed by Flutter via home_widget. -->
+        <receiver
+            android:name=".WidgetTotal"
+            android:exported="false"
+            android:label="@string/widget_total_description">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_total" />
+        </receiver>
+        <receiver
+            android:name=".WidgetSubScores"
+            android:exported="false"
+            android:label="@string/widget_sub_scores_description">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_sub_scores" />
+        </receiver>
+        <receiver
+            android:name=".WidgetHeadline"
+            android:exported="false"
+            android:label="@string/widget_headline_description">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_headline" />
+        </receiver>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
