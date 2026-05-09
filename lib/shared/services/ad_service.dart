@@ -15,6 +15,9 @@ class AdService {
   InterstitialAd? _interstitial;
   bool _interstitialLoading = false;
 
+  /// 전면광고가 즉시 노출 가능한 상태인지. 거짓 안내멘트 방지용.
+  bool get isInterstitialReady => _interstitial != null;
+
   /// 미리 로드해두면 [showInterstitial] 호출 시 즉시 노출 가능.
   /// 앱 시작 또는 결과 화면 진입 직전에 호출 권장.
   Future<void> preloadInterstitial() async {

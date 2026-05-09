@@ -22,6 +22,7 @@ class FaceAnalyzingScreen extends ConsumerStatefulWidget {
 class _FaceAnalyzingScreenState extends ConsumerState<FaceAnalyzingScreen> {
   Object? _error;
   bool _running = true;
+  bool _announcing = false;
 
   @override
   void initState() {
@@ -42,8 +43,14 @@ class _FaceAnalyzingScreenState extends ConsumerState<FaceAnalyzingScreen> {
     // 실제 에러는 아래 await 시점에 다시 잡힘.
     analysisFuture.then<void>((_) {}, onError: (_) {});
 
-    // 광고 종료까지 결과 화면으로 가지 않음. 광고 미준비면 즉시 통과.
-    await ads.showInterstitial(onComplete: () {});
+    // 광고가 준비됐을 때만 안내 멘트 띄움 (없으면 거짓 안내가 되니 스킵).
+    if (ads.isInterstitialReady) {
+      setState(() => _announcing = true);
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      if (!mounted) return;
+      setState(() => _announcing = false);
+      await ads.showInterstitial(onComplete: () {});
+    }
 
     try {
       final result = await analysisFuture;
@@ -79,7 +86,7 @@ class _FaceAnalyzingScreenState extends ConsumerState<FaceAnalyzingScreen> {
           padding: const EdgeInsets.all(24),
           child: Center(
             child: _running
-                ? const _AnalyzingBody()
+                ? (_announcing ? const _AnnouncingBody() : const _AnalyzingBody())
                 : _ErrorBody(
                     error: _error,
                     onRetry: _retry,
@@ -88,6 +95,30 @@ class _FaceAnalyzingScreenState extends ConsumerState<FaceAnalyzingScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _AnnouncingBody extends StatelessWidget {
+  const _AnnouncingBody();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(Icons.auto_awesome, size: 56, color: Color(0xFFD4AF37)),
+        SizedBox(height: 24),
+        Text(
+          'AI가 관상 보는 동안',
+          style: TextStyle(fontSize: 16, color: Colors.white70),
+        ),
+        SizedBox(height: 6),
+        Text(
+          '광고 잠깐 보고 갈게요 ✨',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        ),
+      ],
     );
   }
 }
