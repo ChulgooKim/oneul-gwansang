@@ -13,9 +13,11 @@ import '../models/user_profile.dart';
 import '../services/fortune_service.dart' show DailyFortune;
 import 'fortune_card.dart';
 
-/// 공유용 PNG 한 장의 논리 사이즈 (정사각형). pixelRatio로 곱해 1080x1080 출력.
-const double _shareLogicalSize = 540;
-const double _sharePixelRatio = 2.0; // 540 * 2 = 1080
+/// 공유용 PNG 논리 사이즈. 9:16 (Instagram Story·KakaoTalk·X 호환) 비율로
+/// 풀 콘텐츠(관상 카테고리·설명·운세 본문·점수)가 잘림 없이 모두 들어가게.
+const double _shareLogicalWidth = 540;
+const double _shareLogicalHeight = 960; // 9:16 ratio
+const double _sharePixelRatio = 2.0; // → 1080×1920 PNG
 
 /// `FortuneCard(variant: sharePreview)`를 오프스크린에서 그려 PNG로 캡처한 뒤
 /// 임시 파일로 저장하고 share sheet를 띄운다.
@@ -50,16 +52,16 @@ class FortuneShareService {
     );
   }
 
-  /// 오프스크린에서 sharePreview variant를 1080x1080 PNG로 캡처.
+  /// 오프스크린에서 sharePreview variant를 1080x1920 PNG로 캡처.
   Future<Uint8List> captureFortuneCardPng({
     required DailyFortune fortune,
     FaceReading? faceReading,
     UserProfile? profile,
   }) async {
+    const size = Size(_shareLogicalWidth, _shareLogicalHeight);
     return _renderWidgetToPng(
       MediaQuery(
-        // 다이내믹 폰트/패딩 영향을 막기 위해 고정 MediaQuery로 감쌈.
-        data: const MediaQueryData(size: Size(_shareLogicalSize, _shareLogicalSize)),
+        data: const MediaQueryData(size: size),
         child: Directionality(
           textDirection: TextDirection.ltr,
           child: Theme(
@@ -69,8 +71,8 @@ class FortuneShareService {
               fontFamily: null,
             ),
             child: SizedBox(
-              width: _shareLogicalSize,
-              height: _shareLogicalSize,
+              width: _shareLogicalWidth,
+              height: _shareLogicalHeight,
               child: FortuneCard(
                 fortune: fortune,
                 faceReading: faceReading,
@@ -81,7 +83,7 @@ class FortuneShareService {
           ),
         ),
       ),
-      logicalSize: const Size(_shareLogicalSize, _shareLogicalSize),
+      logicalSize: size,
       pixelRatio: _sharePixelRatio,
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ad_unit_ids.dart';
 
@@ -12,11 +13,33 @@ import 'ad_unit_ids.dart';
 ///
 /// 광고가 안 떠도 앱 흐름은 멈추지 않도록 모든 콜백이 fail-safe.
 class AdService {
+  static const _resultAdKeyPrefix = 'result_ad_shown_';
+
   InterstitialAd? _interstitial;
   bool _interstitialLoading = false;
 
   /// 전면광고가 즉시 노출 가능한 상태인지. 거짓 안내멘트 방지용.
   bool get isInterstitialReady => _interstitial != null;
+
+  /// 오늘(KST) 결과 화면 진입 광고를 이미 노출했는지.
+  /// 같은 날 두 번째 진입부터는 광고 없이 바로 결과로 보낸다.
+  Future<bool> hasShownResultAdToday() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_adKeyForToday()) ?? false;
+  }
+
+  /// 오늘 결과 화면 광고가 실제로 노출됐음을 기록.
+  Future<void> markResultAdShownToday() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_adKeyForToday(), true);
+  }
+
+  String _adKeyForToday() {
+    final kr = DateTime.now().toUtc().add(const Duration(hours: 9));
+    final m = kr.month.toString().padLeft(2, '0');
+    final d = kr.day.toString().padLeft(2, '0');
+    return '$_resultAdKeyPrefix${kr.year}-$m-$d';
+  }
 
   /// 미리 로드해두면 [showInterstitial] 호출 시 즉시 노출 가능.
   /// 앱 시작 또는 결과 화면 진입 직전에 호출 권장.

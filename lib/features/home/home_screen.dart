@@ -41,11 +41,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Future<void> _openResultWithAd() async {
-    await ref.read(adServiceProvider).showInterstitial(
+    final ads = ref.read(adServiceProvider);
+    final shownToday = await ads.hasShownResultAdToday();
+
+    // 이미 광고를 본 날이거나 아직 광고 미준비면 바로 결과로.
+    if (shownToday || !ads.isInterstitialReady) {
+      if (mounted) context.go('/result');
+      return;
+    }
+
+    await ads.showInterstitial(
       onComplete: () {
         if (mounted) context.go('/result');
       },
     );
+    // showInterstitial은 ad.show() 직후 반환 → 이 시점에 노출 시작됨.
+    await ads.markResultAdShownToday();
   }
 
   @override

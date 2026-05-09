@@ -255,7 +255,7 @@ class _SharePreviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AspectRatio(
-      aspectRatio: 1,
+      aspectRatio: 9 / 16,
       child: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -267,18 +267,17 @@ class _SharePreviewCard extends StatelessWidget {
         ),
         child: Stack(
           children: [
-            // 은은한 보라 글로우 (배경 장식)
             Positioned(
               top: -80,
               right: -80,
-              child: _GlowBlob(color: _purple.withValues(alpha: 0.45), size: 280),
+              child:
+                  _GlowBlob(color: _purple.withValues(alpha: 0.45), size: 280),
             ),
             Positioned(
               bottom: -100,
               left: -60,
               child: _GlowBlob(color: _gold.withValues(alpha: 0.18), size: 260),
             ),
-            // 골드 보더
             Positioned.fill(
               child: Padding(
                 padding: const EdgeInsets.all(14),
@@ -291,11 +290,11 @@ class _SharePreviewCard extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(28, 28, 28, 24),
+              padding: const EdgeInsets.fromLTRB(26, 28, 26, 22),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Top brand
+                  // Top brand + date
                   Row(
                     children: [
                       const _BrandMark(),
@@ -310,50 +309,87 @@ class _SharePreviewCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const Spacer(),
-                  // 큰 점수
-                  Center(
-                    child: _ScoreBadge(
-                      score: fortune.scores.total,
-                      size: 156,
-                      labelSize: 12,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Center(
-                    child: Text(
-                      _scoreHeadline(fortune.scores.total),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        height: 1.25,
+                  const SizedBox(height: 22),
+
+                  // 점수 배지 + 헤드라인 (가로 배치 — 세로 절약)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      _ScoreBadge(
+                        score: fortune.scores.total,
+                        size: 108,
+                        labelSize: 11,
                       ),
-                      textAlign: TextAlign.center,
-                    ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const _EyebrowLabel('오늘의 총운'),
+                            const SizedBox(height: 6),
+                            Text(
+                              _scoreHeadline(fortune.scores.total),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                height: 1.25,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 22),
+                  const _SectionDivider(),
+                  const SizedBox(height: 18),
+
+                  // 관상 결과 (있을 때만) — 카테고리 + 풀 디스크립션
                   if (faceReading != null) ...[
-                    Center(
-                      child: _CategoryPill(label: faceReading!.category),
+                    Row(
+                      children: [_CategoryPill(label: faceReading!.category)],
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 10),
+                    Text(
+                      faceReading!.description,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 13,
+                        height: 1.6,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    const _SectionDivider(),
+                    const SizedBox(height: 18),
                   ],
-                  // 본문 발췌
+
+                  // 오늘의 운세 본문 — 풀 텍스트
+                  const _SectionHeading(
+                    label: '오늘의 운세',
+                    icon: Icons.auto_awesome,
+                  ),
+                  const SizedBox(height: 8),
                   Text(
                     fortune.fortune,
-                    maxLines: faceReading != null ? 3 : 4,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.85),
+                    style: const TextStyle(
+                      color: Colors.white,
                       fontSize: 14,
-                      height: 1.6,
+                      height: 1.7,
                     ),
                   ),
+
                   const Spacer(),
-                  _ScoreBars(scores: fortune.scores, compact: true, onDark: true),
+
+                  // 세부 점수
+                  _ScoreBars(
+                    scores: fortune.scores,
+                    compact: true,
+                    onDark: true,
+                  ),
                   const SizedBox(height: 18),
+
                   // Watermark
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
