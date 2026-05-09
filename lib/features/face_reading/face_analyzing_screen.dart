@@ -32,18 +32,24 @@ class _FaceAnalyzingScreenState extends ConsumerState<FaceAnalyzingScreen> {
   }
 
   Future<void> _run() async {
+    final ads = ref.read(adServiceProvider);
+
+    // 분석은 백그라운드 — 광고 보는 동안 동시에 진행.
+    final analysisFuture = ref
+        .read(faceReadingServiceProvider)
+        .analyzeFromFile(widget.imageFile);
+    // analysisFuture가 광고 보는 중에 throw해도 unhandled로 로깅되지 않도록 listener 부착.
+    // 실제 에러는 아래 await 시점에 다시 잡힘.
+    analysisFuture.then<void>((_) {}, onError: (_) {});
+
+    // 광고 종료까지 결과 화면으로 가지 않음. 광고 미준비면 즉시 통과.
+    await ads.showInterstitial(onComplete: () {});
+
     try {
-      final result =
-          await ref.read(faceReadingServiceProvider).analyzeFromFile(widget.imageFile);
-      // 결과를 컨트롤러에 저장 (라우팅 사이 데이터 전달용)
+      final result = await analysisFuture;
       ref.read(faceReadingResultProvider.notifier).set(result);
       if (!mounted) return;
-      // 결과 보여주기 직전에 전면광고. 광고 미준비 시 즉시 통과.
-      await ref.read(adServiceProvider).showInterstitial(
-        onComplete: () {
-          if (mounted) context.go('/face-result');
-        },
-      );
+      context.go('/face-result');
     } catch (e) {
       if (!mounted) return;
       setState(() {
