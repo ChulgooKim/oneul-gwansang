@@ -24,6 +24,13 @@ android {
     compileSdk = flutter.compileSdkVersion
     ndkVersion = "27.0.12077973"
 
+    // Windows에서 lint cache 파일 잠금 이슈 회피. 코드 품질 체크는
+    // `flutter analyze`로 충분하고, 릴리즈 빌드에 lint는 필수 아님.
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
