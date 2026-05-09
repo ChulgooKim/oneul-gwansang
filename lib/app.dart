@@ -10,7 +10,7 @@ class FortuneApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
-      title: 'Fortune',
+      title: '오늘의 관상',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark,
       routerConfig: ref.watch(appRouterProvider),
