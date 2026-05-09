@@ -4,6 +4,7 @@ import * as functions from 'firebase-functions/v1';
 
 admin.initializeApp();
 const db = admin.firestore();
+const storage = admin.storage();
 
 interface DailyFortuneRequest {
   birthDate: string;
@@ -181,6 +182,245 @@ export const dailyFortune = functions
         date: today,
       });
       const result = await callClaude(data, today);
+
+      await cacheRef.set({
+        ...result,
+        cachedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+
+      return result;
+    },
+  );
+
+// ────────────────────────────────────────────────────────────────────────────
+// analyzeFace — 관상 분석 콜러블
+//
+// Flow: 클라이언트가 face_temp/{uid}/{ts}.jpg에 업로드 → 본 함수에 storagePath
+// 전달 → Storage에서 이미지 다운로드 → Claude Vision 호출 → 결과 캐시 →
+// Storage 객체 즉시 삭제 (개인정보 보호 요구). 캐시는 uid 단위(날짜 무관) —
+// 얼굴은 매일 변하지 않음.
+// ────────────────────────────────────────────────────────────────────────────
+
+interface AnalyzeFaceRequest {
+  storagePath: string;
+}
+
+interface FaceReadingResponse {
+  category: string;
+  description: string;
+}
+
+const FACE_SYSTEM_PROMPT = `당신은 따뜻하고 위트 있는 한국 관상가입니다.
+사용자가 보낸 얼굴 사진을 분석해, 전통 관상학을 가볍게 응용한 캐릭터 묘사를
+제공합니다.
+
+규칙:
+- 외모 평가(잘생김/못생김)나 인종·민감 요소는 절대 언급하지 마세요.
+- 의료/심리 진단처럼 들리지 않게 합니다.
+- "오상(五相)" 같은 전통 카테고리(용상, 호상, 학상, 봉상, 사상 등) 중 하나를
+  골라 category로 제시하거나, 비슷한 톤의 새 라벨을 만들어 주세요.
+- description은 2-3문장. 카테고리의 의미 + 사용자에게 비치는 인상 +
+  운세적 함의를 담되 게임 캐릭터 스탯 보듯 친근한 어투("당신은~").
+- 무거운 운명론 금지, 가볍고 위트 있게.
+
+반드시 submit_face_reading 도구를 사용해 결과를 제출하세요.`;
+
+interface ClaudeImageSource {
+  type: 'base64';
+  media_type: 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif';
+  data: string;
+}
+
+function detectMediaType(path: string): ClaudeImageSource['media_type'] {
+  const lower = path.toLowerCase();
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.gif')) return 'image/gif';
+  return 'image/jpeg';
+}
+
+async function callClaudeFace(
+  imageBase64: string,
+  mediaType: ClaudeImageSource['media_type'],
+): Promise<FaceReadingResponse> {
+  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+
+  // claude-haiku-4-5는 vision 미지원 → sonnet-4-6 사용
+  const response = await client.messages.create({
+    model: 'claude-sonnet-4-6',
+    max_tokens: 1024,
+    system: FACE_SYSTEM_PROMPT,
+    tools: [
+      {
+        name: 'submit_face_reading',
+        description: '사용자의 관상 분석 결과를 제출합니다.',
+        input_schema: {
+          type: 'object',
+          properties: {
+            category: {
+              type: 'string',
+              description:
+                '관상 카테고리 라벨 (예: 용상, 호상, 학상, 봉상, 사상). 6자 이내.',
+            },
+            description: {
+              type: 'string',
+              description:
+                '관상 설명 본문 (2-3문장, 친근한 어투, 카테고리 의미 + 인상 + 운세적 함의).',
+            },
+          },
+          required: ['category', 'description'],
+        },
+      },
+    ],
+    tool_choice: { type: 'tool', name: 'submit_face_reading' },
+    messages: [
+      {
+        role: 'user',
+        content: [
+          {
+            type: 'image',
+            source: {
+              type: 'base64',
+              media_type: mediaType,
+              data: imageBase64,
+            },
+          },
+          {
+            type: 'text',
+            text: '이 사람의 관상을 분석해 주세요.',
+          },
+        ],
+      },
+    ],
+  });
+
+  const toolUse = response.content.find((b) => b.type === 'tool_use');
+  if (!toolUse || toolUse.type !== 'tool_use') {
+    functions.logger.error('Face tool use missing in response', {
+      content: response.content,
+    });
+    throw new functions.https.HttpsError('internal', 'AI 응답 형식 오류');
+  }
+
+  functions.logger.info('Face reading generated', {
+    input_tokens: response.usage.input_tokens,
+    output_tokens: response.usage.output_tokens,
+  });
+
+  return toolUse.input as FaceReadingResponse;
+}
+
+const faceRuntimeOpts: functions.RuntimeOptions = {
+  secrets: ['ANTHROPIC_API_KEY'],
+  timeoutSeconds: 120,
+  memory: '512MB',
+};
+
+export const analyzeFace = functions
+  .region('asia-northeast3')
+  .runWith(faceRuntimeOpts)
+  .https.onCall(
+    async (
+      data: AnalyzeFaceRequest,
+      context: functions.https.CallableContext,
+    ): Promise<FaceReadingResponse> => {
+      if (!context.auth) {
+        throw new functions.https.HttpsError(
+          'unauthenticated',
+          '로그인이 필요합니다',
+        );
+      }
+
+      const uid = context.auth.uid;
+      const cacheRef = db
+        .collection('users')
+        .doc(uid)
+        .collection('faceReading')
+        .doc('result');
+
+      // 캐시 우선 — uid 단위, 날짜 무관 (얼굴은 매일 변하지 않음)
+      const cached = await cacheRef.get();
+      if (cached.exists) {
+        const cachedData = cached.data() as FaceReadingResponse;
+        functions.logger.info('Face cache hit', { uid });
+        return {
+          category: cachedData.category,
+          description: cachedData.description,
+        };
+      }
+
+      const { storagePath } = data;
+      if (!storagePath || typeof storagePath !== 'string') {
+        throw new functions.https.HttpsError(
+          'invalid-argument',
+          'storagePath는 필수입니다',
+        );
+      }
+
+      // 다른 사용자 디렉토리 접근 차단
+      const expectedPrefix = `face_temp/${uid}/`;
+      if (!storagePath.startsWith(expectedPrefix)) {
+        functions.logger.warn('storagePath prefix mismatch', {
+          uid,
+          storagePath,
+        });
+        throw new functions.https.HttpsError(
+          'permission-denied',
+          '잘못된 경로입니다',
+        );
+      }
+
+      const bucket = storage.bucket();
+      const file = bucket.file(storagePath);
+
+      // 다운로드
+      let buffer: Buffer;
+      try {
+        const [data] = await file.download();
+        buffer = data;
+      } catch (e) {
+        functions.logger.error('Storage download failed', {
+          uid,
+          storagePath,
+          error: String(e),
+        });
+        throw new functions.https.HttpsError(
+          'not-found',
+          '사진을 찾을 수 없습니다',
+        );
+      }
+
+      // 5MB 가드 (Vision 토큰 비용 관리)
+      if (buffer.length > 5 * 1024 * 1024) {
+        await file.delete().catch(() => undefined);
+        throw new functions.https.HttpsError(
+          'invalid-argument',
+          '사진이 너무 큽니다 (최대 5MB)',
+        );
+      }
+
+      const mediaType = detectMediaType(storagePath);
+      const base64 = buffer.toString('base64');
+
+      functions.logger.info('Face cache miss — calling Claude Vision', {
+        uid,
+        bytes: buffer.length,
+        mediaType,
+      });
+
+      let result: FaceReadingResponse;
+      try {
+        result = await callClaudeFace(base64, mediaType);
+      } finally {
+        // 성공/실패 무관하게 임시 사진 삭제 (개인정보 보호 요구)
+        await file.delete().catch((e) => {
+          functions.logger.warn('Storage delete failed', {
+            uid,
+            storagePath,
+            error: String(e),
+          });
+        });
+      }
 
       await cacheRef.set({
         ...result,
