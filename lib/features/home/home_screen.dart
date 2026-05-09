@@ -8,6 +8,7 @@ import '../../shared/services/ad_service.dart';
 import '../../shared/services/fortune_service.dart';
 import '../../shared/services/user_profile_service.dart';
 import '../../shared/widgets/fortune_card.dart';
+import '../../shared/widgets/info_sheet.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -59,6 +60,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     await ads.markResultAdShownToday();
   }
 
+  Future<void> _resetProfile() async {
+    await ref.read(userProfileServiceProvider).clear();
+    ref.invalidate(userProfileProvider);
+    ref.invalidate(dailyFortuneProvider);
+    if (mounted) context.go('/onboarding');
+  }
+
   @override
   Widget build(BuildContext context) {
     final profileAsync = ref.watch(userProfileProvider);
@@ -71,6 +79,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             icon: const Icon(Icons.refresh),
             tooltip: '운세 다시 받기',
             onPressed: () => ref.invalidate(dailyFortuneProvider),
+          ),
+          IconButton(
+            icon: const Icon(Icons.info_outline),
+            tooltip: '정보·약관',
+            onPressed: () =>
+                showInfoSheet(context, onResetProfile: _resetProfile),
           ),
         ],
       ),
@@ -147,16 +161,7 @@ class _HomeBody extends ConsumerWidget {
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
             ),
           ),
-          const SizedBox(height: 8),
-          TextButton(
-            onPressed: () async {
-              await ref.read(userProfileServiceProvider).clear();
-              ref.invalidate(userProfileProvider);
-              ref.invalidate(dailyFortuneProvider);
-              if (context.mounted) context.go('/onboarding');
-            },
-            child: const Text('정보 다시 입력 (개발용)'),
-          ),
+          // 정보 다시 입력은 AppBar 정보 아이콘 → 시트로 이동.
         ],
       ),
     );

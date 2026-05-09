@@ -47,6 +47,7 @@ dependencies:
   cloud_functions: ^6.2.0
   firebase_storage: ^13.3.0
   home_widget: ^0.9.1
+  url_launcher: ^6.3.2
 
 dev_dependencies:
   flutter_test:
