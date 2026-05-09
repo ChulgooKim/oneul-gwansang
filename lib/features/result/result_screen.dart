@@ -7,6 +7,7 @@ import '../../shared/models/user_profile.dart';
 import '../../shared/services/fortune_service.dart';
 import '../../shared/services/user_profile_service.dart';
 import '../../shared/widgets/fortune_card.dart';
+import '../../shared/widgets/share_button.dart';
 import '../../shared/widgets/share_image.dart';
 
 /// 결과 화면 — 일일 운세 + (있다면) 관상 분석을 한 카드에 펼쳐 보여준다.
@@ -28,34 +29,36 @@ class ResultScreen extends ConsumerWidget {
     final fortuneAsync = ref.watch(dailyFortuneProvider);
     final profileAsync = ref.watch(userProfileProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(reading != null ? '관상 결과' : '오늘의 운세'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/home');
-            }
+    // 시스템 뒤로가기를 가로채서 앱이 종료되는 대신 홈으로 이동.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        context.go('/home');
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(reading != null ? '관상 결과' : '오늘의 운세'),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => context.go('/home'),
+          ),
+        ),
+        body: fortuneAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => _ErrorBody(
+            message: '$e',
+            onRetry: () => ref.invalidate(dailyFortuneProvider),
+          ),
+          data: (fortune) {
+            final profile = profileAsync.asData?.value;
+            return _ResultBody(
+              fortune: fortune,
+              faceReading: reading,
+              profile: profile,
+            );
           },
         ),
-      ),
-      body: fortuneAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => _ErrorBody(
-          message: '$e',
-          onRetry: () => ref.invalidate(dailyFortuneProvider),
-        ),
-        data: (fortune) {
-          final profile = profileAsync.asData?.value;
-          return _ResultBody(
-            fortune: fortune,
-            faceReading: reading,
-            profile: profile,
-          );
-        },
       ),
     );
   }
@@ -130,76 +133,13 @@ class _ResultBodyState extends State<_ResultBody> {
           bottom: 20,
           child: SafeArea(
             top: false,
-            child: _ShareButton(
+            child: FortuneShareButton(
               onPressed: _sharing ? null : _onShare,
               busy: _sharing,
             ),
           ),
         ),
       ],
-    );
-  }
-}
-
-class _ShareButton extends StatelessWidget {
-  final VoidCallback? onPressed;
-  final bool busy;
-  const _ShareButton({required this.onPressed, required this.busy});
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: const LinearGradient(
-          colors: [Color(0xFFD4AF37), Color(0xFFF1D77A)],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFFD4AF37).withValues(alpha: 0.35),
-            blurRadius: 20,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (busy)
-                  const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor:
-                          AlwaysStoppedAnimation(Color(0xFF0F0B1A)),
-                    ),
-                  )
-                else
-                  const Icon(Icons.ios_share,
-                      size: 18, color: Color(0xFF0F0B1A)),
-                const SizedBox(width: 10),
-                Text(
-                  busy ? '이미지 만드는 중...' : '공유하기',
-                  style: const TextStyle(
-                    color: Color(0xFF0F0B1A),
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

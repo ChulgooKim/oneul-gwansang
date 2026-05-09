@@ -3,14 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../shared/models/face_reading.dart';
+import '../../shared/models/user_profile.dart';
 import '../../shared/services/fortune_service.dart';
 import '../../shared/services/user_profile_service.dart';
 import '../../shared/widgets/fortune_card.dart';
+import '../../shared/widgets/share_button.dart';
+import '../../shared/widgets/share_image.dart';
 import 'face_reading_controller.dart';
 
 /// 관상 + 일일 운세 통합 결과 화면.
 ///
 /// FortuneCard에 `faceReading`와 `fortune`을 함께 넣어 표시한다.
+/// 하단에 공유 버튼이 떠있어 결과 카드를 1:1 PNG로 캡처해 외부 공유 가능.
 class FaceResultScreen extends ConsumerWidget {
   const FaceResultScreen({super.key});
 
@@ -20,7 +24,13 @@ class FaceResultScreen extends ConsumerWidget {
     final fortuneAsync = ref.watch(dailyFortuneProvider);
     final profileAsync = ref.watch(userProfileProvider);
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        context.go('/home');
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: const Text('관상 결과'),
         leading: IconButton(
@@ -29,13 +39,13 @@ class FaceResultScreen extends ConsumerWidget {
         ),
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              faceAsync.when(
-                loading: () => const _LoadingCard(label: '관상 결과 불러오는 중...'),
+        child: Stack(
+          children: [
+            SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
+              child: faceAsync.when(
+                loading: () =>
+                    const _LoadingCard(label: '관상 결과 불러오는 중...'),
                 error: (e, _) => _ErrorCard(
                   message: '$e',
                   onRetry: () => ref.invalidate(resolvedFaceReadingProvider),
@@ -55,18 +65,77 @@ class FaceResultScreen extends ConsumerWidget {
                   );
                 },
               ),
-              const SizedBox(height: 24),
-              FilledButton(
-                onPressed: () => context.go('/home'),
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+            ),
+            Positioned(
+              left: 20,
+              right: 20,
+              bottom: 20,
+              child: SafeArea(
+                top: false,
+                child: _ShareSection(
+                  faceAsync: faceAsync,
+                  fortuneAsync: fortuneAsync,
+                  profileAsync: profileAsync,
                 ),
-                child: const Text('홈으로'),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
+      ),
+    );
+  }
+}
+
+/// 관상 + 운세 둘 다 데이터가 준비된 상태에서만 공유 버튼 활성화.
+class _ShareSection extends StatefulWidget {
+  final AsyncValue<FaceReading?> faceAsync;
+  final AsyncValue<DailyFortune> fortuneAsync;
+  final AsyncValue<UserProfile?> profileAsync;
+  const _ShareSection({
+    required this.faceAsync,
+    required this.fortuneAsync,
+    required this.profileAsync,
+  });
+
+  @override
+  State<_ShareSection> createState() => _ShareSectionState();
+}
+
+class _ShareSectionState extends State<_ShareSection> {
+  bool _sharing = false;
+
+  Future<void> _onShare() async {
+    final face = widget.faceAsync.asData?.value;
+    final fortune = widget.fortuneAsync.asData?.value;
+    final profile = widget.profileAsync.asData?.value;
+    if (face == null || fortune == null || _sharing) return;
+
+    setState(() => _sharing = true);
+    try {
+      await FortuneShareService().shareFortuneCard(
+        fortune: fortune,
+        faceReading: face,
+        profile: profile,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('공유에 실패했어요: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ready = widget.faceAsync.asData?.value != null &&
+        widget.fortuneAsync.asData?.value != null;
+    return FortuneShareButton(
+      onPressed: !ready || _sharing ? null : _onShare,
+      busy: _sharing,
     );
   }
 }
@@ -74,7 +143,7 @@ class FaceResultScreen extends ConsumerWidget {
 class _ReadingBlock extends ConsumerWidget {
   final FaceReading face;
   final AsyncValue<DailyFortune> fortuneAsync;
-  final AsyncValue<dynamic> profileAsync;
+  final AsyncValue<UserProfile?> profileAsync;
   final VoidCallback onRetryFortune;
   const _ReadingBlock({
     required this.face,

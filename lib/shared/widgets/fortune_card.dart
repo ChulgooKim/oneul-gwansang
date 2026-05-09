@@ -207,7 +207,15 @@ class _ResultCard extends StatelessWidget {
           const _SectionDivider(),
           const SizedBox(height: 18),
 
-          // 본문
+          // 관상 결과가 있으면 먼저 — 관상 결과 화면이라는 맥락이 우선.
+          if (faceReading != null) ...[
+            _FaceReadingSection(reading: faceReading!),
+            const SizedBox(height: 22),
+            const _SectionDivider(),
+            const SizedBox(height: 18),
+          ],
+
+          // 오늘의 운세 본문
           const _SectionHeading(label: '오늘의 운세', icon: Icons.auto_awesome),
           const SizedBox(height: 10),
           Text(
@@ -223,13 +231,6 @@ class _ResultCard extends StatelessWidget {
           const _SectionHeading(label: '세부 점수', icon: Icons.bar_chart_rounded),
           const SizedBox(height: 12),
           _ScoreBars(scores: fortune.scores),
-
-          if (faceReading != null) ...[
-            const SizedBox(height: 22),
-            const _SectionDivider(),
-            const SizedBox(height: 18),
-            _FaceReadingSection(reading: faceReading!),
-          ],
         ],
       ),
     );
