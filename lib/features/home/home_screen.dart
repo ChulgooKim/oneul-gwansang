@@ -1,17 +1,55 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../../shared/models/user_profile.dart';
+import '../../shared/services/ad_service.dart';
 import '../../shared/services/fortune_service.dart';
 import '../../shared/services/user_profile_service.dart';
 import '../../shared/widgets/fortune_card.dart';
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  BannerAd? _banner;
+  bool _bannerLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final ads = ref.read(adServiceProvider);
+    _banner = ads.createBanner(
+      onAdLoaded: (_) {
+        if (mounted) setState(() => _bannerLoaded = true);
+      },
+    );
+    _banner?.load();
+    // 결과 화면 진입 시점을 위해 미리 로드.
+    ads.preloadInterstitial();
+  }
+
+  @override
+  void dispose() {
+    _banner?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openResultWithAd() async {
+    await ref.read(adServiceProvider).showInterstitial(
+      onComplete: () {
+        if (mounted) context.go('/result');
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final profileAsync = ref.watch(userProfileProvider);
 
     return Scaffold(
@@ -25,6 +63,15 @@ class HomeScreen extends ConsumerWidget {
           ),
         ],
       ),
+      bottomNavigationBar: _bannerLoaded && _banner != null
+          ? SafeArea(
+              child: SizedBox(
+                width: _banner!.size.width.toDouble(),
+                height: _banner!.size.height.toDouble(),
+                child: AdWidget(ad: _banner!),
+              ),
+            )
+          : null,
       body: profileAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('프로필 에러: $e')),
@@ -32,7 +79,10 @@ class HomeScreen extends ConsumerWidget {
           if (profile == null) {
             return const Center(child: Text('프로필이 없습니다'));
           }
-          return _HomeBody(profile: profile);
+          return _HomeBody(
+            profile: profile,
+            onCardTap: _openResultWithAd,
+          );
         },
       ),
     );
@@ -41,7 +91,8 @@ class HomeScreen extends ConsumerWidget {
 
 class _HomeBody extends ConsumerWidget {
   final UserProfile profile;
-  const _HomeBody({required this.profile});
+  final VoidCallback onCardTap;
+  const _HomeBody({required this.profile, required this.onCardTap});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -63,7 +114,7 @@ class _HomeBody extends ConsumerWidget {
               ),
             ),
             data: (f) => _TappableCard(
-              onTap: () => context.go('/result'),
+              onTap: onCardTap,
               child: FortuneCard(
                 fortune: f,
                 profile: profile,

@@ -2,9 +2,10 @@ import Anthropic from '@anthropic-ai/sdk';
 import * as admin from 'firebase-admin';
 import * as functions from 'firebase-functions/v1';
 
+// FIREBASE_CONFIG 자동 감지(projectId + storageBucket 둘 다 필요)에 위임.
+// 명시적 옵션을 넘기면 storageBucket이 빠져서 admin.storage().bucket()가 깨짐.
 admin.initializeApp();
 const db = admin.firestore();
-const storage = admin.storage();
 
 interface DailyFortuneRequest {
   birthDate: string;
@@ -170,11 +171,21 @@ export const dailyFortune = functions
         .collection('dailyFortune')
         .doc(today);
 
-      const cached = await cacheRef.get();
-      if (cached.exists) {
-        const cachedData = cached.data() as DailyFortuneResponse;
-        functions.logger.info('Fortune cache hit', { uid, date: today });
-        return cachedData;
+      // Cache read — best-effort. Failure must not block fortune generation.
+      try {
+        const cached = await cacheRef.get();
+        if (cached.exists) {
+          functions.logger.info('Fortune cache hit', { uid, date: today });
+          return cached.data() as DailyFortuneResponse;
+        }
+      } catch (e) {
+        const err = e as { code?: number; details?: string; message?: string };
+        functions.logger.error('Firestore cache READ failed', {
+          uid,
+          code: err.code,
+          details: err.details,
+          message: err.message,
+        });
       }
 
       functions.logger.info('Fortune cache miss — calling Claude', {
@@ -183,10 +194,20 @@ export const dailyFortune = functions
       });
       const result = await callClaude(data, today);
 
-      await cacheRef.set({
-        ...result,
-        cachedAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
+      // Cache write — best-effort.
+      try {
+        await cacheRef.set({
+          ...result,
+          cachedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      } catch (e) {
+        const err = e as { code?: number; message?: string };
+        functions.logger.warn('Firestore cache WRITE failed', {
+          uid,
+          code: err.code,
+          message: err.message,
+        });
+      }
 
       return result;
     },
@@ -339,14 +360,23 @@ export const analyzeFace = functions
         .doc('result');
 
       // 캐시 우선 — uid 단위, 날짜 무관 (얼굴은 매일 변하지 않음)
-      const cached = await cacheRef.get();
-      if (cached.exists) {
-        const cachedData = cached.data() as FaceReadingResponse;
-        functions.logger.info('Face cache hit', { uid });
-        return {
-          category: cachedData.category,
-          description: cachedData.description,
-        };
+      try {
+        const cached = await cacheRef.get();
+        if (cached.exists) {
+          const cachedData = cached.data() as FaceReadingResponse;
+          functions.logger.info('Face cache hit', { uid });
+          return {
+            category: cachedData.category,
+            description: cachedData.description,
+          };
+        }
+      } catch (e) {
+        const err = e as { code?: number; message?: string };
+        functions.logger.error('Firestore face cache READ failed', {
+          uid,
+          code: err.code,
+          message: err.message,
+        });
       }
 
       const { storagePath } = data;
@@ -370,7 +400,7 @@ export const analyzeFace = functions
         );
       }
 
-      const bucket = storage.bucket();
+      const bucket = admin.storage().bucket();
       const file = bucket.file(storagePath);
 
       // 다운로드
@@ -422,10 +452,19 @@ export const analyzeFace = functions
         });
       }
 
-      await cacheRef.set({
-        ...result,
-        cachedAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
+      try {
+        await cacheRef.set({
+          ...result,
+          cachedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      } catch (e) {
+        const err = e as { code?: number; message?: string };
+        functions.logger.warn('Firestore face cache WRITE failed', {
+          uid,
+          code: err.code,
+          message: err.message,
+        });
+      }
 
       return result;
     },
