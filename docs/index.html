@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오늘의 관상 — 정책 문서</title>
+<style>
+  :root {
+    --bg: #fafaf9;
+    --surface: #ffffff;
+    --ink: #1a1424;
+    --muted: #6b7280;
+    --purple: #6b46c1;
+    --gold: #d4af37;
+    --border: #e5e7eb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", "Pretendard",
+      "Noto Sans KR", sans-serif;
+  }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 64px 20px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .brand .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--gold), #f1d77a);
+  }
+  .brand .name {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--purple);
+    letter-spacing: 0.5px;
+  }
+  h1 {
+    font-size: 30px;
+    margin: 8px 0 12px;
+    font-weight: 800;
+  }
+  p.lead {
+    color: var(--muted);
+    margin: 0 0 40px;
+  }
+  .cards {
+    display: grid;
+    gap: 16px;
+  }
+  a.card {
+    display: block;
+    background: var(--surface);
+    padding: 24px;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    color: var(--ink);
+    text-decoration: none;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+  a.card:hover {
+    transform: translateY(-2px);
+    border-color: var(--purple);
+  }
+  a.card .title {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  a.card .desc {
+    color: var(--muted);
+    font-size: 14px;
+  }
+  footer {
+    margin-top: 56px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <span class="dot"></span>
+    <span class="name">오늘의 관상</span>
+  </div>
+  <h1>정책 문서</h1>
+  <p class="lead">오늘의 관상 모바일 앱의 개인정보처리방침과 이용약관입니다.</p>
+
+  <div class="cards">
+    <a class="card" href="./privacy.html">
+      <div class="title">개인정보처리방침</div>
+      <div class="desc">수집하는 항목, 보유 기간, 제3자 제공 등</div>
+    </a>
+    <a class="card" href="./terms.html">
+      <div class="title">이용약관</div>
+      <div class="desc">서비스 제공 조건, 이용자 의무, 면책 사항</div>
+    </a>
+  </div>
+
+  <footer>
+    문의: <a href="mailto:kcgkyg@gmail.com" style="color: var(--purple);">kcgkyg@gmail.com</a>
+  </footer>
+</div>
+</body>
+</html>

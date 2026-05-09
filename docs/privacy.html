@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개인정보처리방침 — 오늘의 관상</title>
+<style>
+  :root {
+    --bg: #fafaf9;
+    --surface: #ffffff;
+    --ink: #1a1424;
+    --muted: #6b7280;
+    --purple: #6b46c1;
+    --gold: #d4af37;
+    --border: #e5e7eb;
+    --table-head: #f9fafb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "Pretendard",
+      "Noto Sans KR", sans-serif;
+  }
+  .wrap {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 48px 20px 96px;
+  }
+  .topbar { margin-bottom: 16px; }
+  .topbar a { color: var(--purple); font-size: 14px; text-decoration: none; }
+  .topbar a:hover { text-decoration: underline; }
+  h1 { font-size: 28px; font-weight: 800; margin: 8px 0 4px; }
+  h2 {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 40px 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    color: var(--purple);
+  }
+  h3 { font-size: 16px; margin-top: 24px; }
+  p, li { color: #2d2438; }
+  .meta { color: var(--muted); font-size: 14px; margin-bottom: 32px; }
+  .meta strong { color: var(--ink); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 14px;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: var(--table-head); font-weight: 600; }
+  ul, ol { padding-left: 24px; }
+  li { margin: 6px 0; }
+  hr {
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin: 32px 0;
+  }
+  strong { font-weight: 700; }
+  a { color: var(--purple); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a href="./">← 정책 문서로</a>
+  </div>
+
+  <h1>개인정보처리방침</h1>
+  <div class="meta">
+    <strong>서비스명</strong>: 오늘의 관상 ·
+    <strong>시행일</strong>: 2026년 5월 9일 ·
+    <strong>최종 개정일</strong>: 2026년 5월 9일
+  </div>
+
+  <p>오늘의 관상(이하 "서비스")은 「개인정보 보호법」에 따라 이용자의 개인정보 보호 및 권익을 보호하고 관련된 고충을 원활하게 처리할 수 있도록 다음과 같은 처리방침을 두고 있습니다.</p>
+
+  <h2>1. 개인정보의 처리 목적</h2>
+  <p>서비스는 다음의 목적을 위하여 개인정보를 처리합니다. 처리하고 있는 개인정보는 다음의 목적 이외의 용도로는 이용되지 않으며, 이용 목적이 변경되는 경우에는 별도의 동의를 받는 등 필요한 조치를 이행합니다.</p>
+  <ul>
+    <li>AI 기반 일일 운세 생성</li>
+    <li>얼굴 사진 분석을 통한 관상 결과 제공</li>
+    <li>서비스 이용 및 부정 이용 방지</li>
+    <li>신규 서비스 개발 및 서비스 개선</li>
+  </ul>
+
+  <h2>2. 처리하는 개인정보 항목</h2>
+  <table>
+    <thead><tr><th>항목</th><th>수집 시점</th><th>필수 여부</th></tr></thead>
+    <tbody>
+      <tr><td>생년월일</td><td>최초 실행 시 사용자 입력</td><td>필수</td></tr>
+      <tr><td>성별</td><td>최초 실행 시 사용자 입력</td><td>필수</td></tr>
+      <tr><td>태어난 시간</td><td>최초 실행 시 사용자 입력</td><td>선택</td></tr>
+      <tr><td>얼굴 사진</td><td>관상 분석 시 사용자 촬영/선택</td><td>선택</td></tr>
+      <tr><td>익명 사용자 식별자(UID)</td><td>앱 최초 실행 시 자동 발급</td><td>자동</td></tr>
+      <tr><td>광고 식별자(AAID)</td><td>광고 노출 시</td><td>자동</td></tr>
+      <tr><td>기기·OS 정보, 앱 버전</td><td>서비스 이용 시</td><td>자동</td></tr>
+    </tbody>
+  </table>
+  <p>서비스는 이름, 전화번호, 이메일, 주소 등 직접적인 식별 정보를 수집하지 않습니다.</p>
+
+  <h2>3. 개인정보의 처리 및 보유 기간</h2>
+  <table>
+    <thead><tr><th>항목</th><th>보유 기간</th></tr></thead>
+    <tbody>
+      <tr><td>생년월일·성별·시간</td><td>사용자 기기 내 로컬 저장 (앱 삭제 시 자동 파기)</td></tr>
+      <tr><td>얼굴 사진</td><td><strong>분석 직후 즉시 삭제</strong> (서버 보관 X)</td></tr>
+      <tr><td>일일 운세 결과</td><td>사용자 기기 내 캐시 (24시간)</td></tr>
+      <tr><td>관상 분석 결과</td><td>사용자 기기 내 캐시 + Firebase Firestore (사용자 식별자 기준, 영구)</td></tr>
+      <tr><td>익명 UID</td><td>Firebase Authentication 정책에 따름</td></tr>
+    </tbody>
+  </table>
+  <p>이용자가 앱을 삭제하거나 [10. 개인정보의 열람청구]에 따라 삭제 요청 시 즉시 파기합니다.</p>
+
+  <h2>4. 개인정보의 제3자 제공</h2>
+  <p>서비스는 이용자의 개인정보를 원칙적으로 외부에 제공하지 않습니다. 다만, 아래의 경우에는 예외적으로 제공합니다:</p>
+  <ul>
+    <li>이용자가 사전에 동의한 경우</li>
+    <li>법령의 규정에 의거하거나, 수사 목적으로 법령에 정해진 절차와 방법에 따라 수사기관의 요구가 있는 경우</li>
+  </ul>
+
+  <h2>5. 개인정보 처리의 위탁</h2>
+  <p>서비스는 원활한 서비스 운영을 위해 아래와 같이 개인정보 처리 업무를 위탁하고 있습니다.</p>
+  <table>
+    <thead><tr><th>수탁업체</th><th>위탁 업무</th><th>위탁받는 개인정보</th></tr></thead>
+    <tbody>
+      <tr><td>Google LLC (Firebase)</td><td>인증, 데이터 저장, 함수 실행, 분석</td><td>익명 UID, 분석 결과</td></tr>
+      <tr><td>Anthropic, PBC (Claude API)</td><td>AI 운세 생성, 관상 분석</td><td>생년월일·성별·시간(텍스트), 얼굴 사진(분석 직후 폐기)</td></tr>
+      <tr><td>Google LLC (AdMob)</td><td>광고 노출 및 측정</td><td>광고 식별자, 기기 정보</td></tr>
+    </tbody>
+  </table>
+  <p>수탁업체는 위탁받은 개인정보를 위탁 목적 이외의 용도로 사용하지 않으며, 서비스 종료 또는 위탁 계약 종료 시 즉시 파기합니다.</p>
+
+  <h2>6. 정보주체와 법정대리인의 권리·의무 및 행사방법</h2>
+  <p>이용자는 언제든지 다음의 권리를 행사할 수 있습니다:</p>
+  <ul>
+    <li>개인정보 열람 요구</li>
+    <li>오류 등이 있을 경우 정정 요구</li>
+    <li>삭제 요구</li>
+    <li>처리 정지 요구</li>
+  </ul>
+  <p>권리 행사는 본 처리방침 [9. 개인정보 보호책임자]에 기재된 연락처로 요청하실 수 있으며, 서비스는 지체 없이 조치하겠습니다.</p>
+  <p>또한 앱 내 "정보 다시 입력" 기능을 통해 입력하신 정보를 직접 삭제·수정할 수 있으며, 앱 삭제 시 기기 내 모든 정보가 자동 파기됩니다.</p>
+
+  <h2>7. 개인정보의 안전성 확보 조치</h2>
+  <p>서비스는 개인정보의 안전성 확보를 위해 다음과 같은 조치를 취하고 있습니다:</p>
+  <ul>
+    <li>얼굴 사진은 분석 직후 즉시 삭제하며 서버에 영구 저장하지 않음</li>
+    <li>모든 데이터 통신 HTTPS 암호화</li>
+    <li>AI API 호출 시 사용되는 인증 키는 서버 측에 안전하게 보관 (앱에 노출 X)</li>
+    <li>Firebase 보안 규칙을 통한 접근 통제</li>
+  </ul>
+
+  <h2>8. 자동수집장치(쿠키 등)의 설치·운영 및 거부</h2>
+  <p>서비스는 광고 식별자(AAID)를 통해 광고 노출 및 측정을 합니다. 이용자는 안드로이드 기기 [설정 → Google → 광고]에서 광고 식별자 재설정 또는 광고 맞춤설정 옵트아웃이 가능합니다.</p>
+
+  <h2>9. 개인정보 보호책임자</h2>
+  <table>
+    <thead><tr><th>구분</th><th>내용</th></tr></thead>
+    <tbody>
+      <tr><td>책임자</td><td>오늘의 관상 운영자</td></tr>
+      <tr><td>이메일</td><td><a href="mailto:kcgkyg@gmail.com">kcgkyg@gmail.com</a></td></tr>
+    </tbody>
+  </table>
+  <p>이용자는 서비스를 이용하면서 발생한 모든 개인정보 보호 관련 문의, 불만처리, 피해구제 등에 관한 사항을 위 책임자에게 문의하실 수 있습니다.</p>
+
+  <h2>10. 개인정보의 열람청구</h2>
+  <p>이용자는 개인정보 보호법 제35조에 따른 개인정보의 열람 청구를 [9. 개인정보 보호책임자]의 이메일로 하실 수 있습니다.</p>
+
+  <h2>11. 권익침해 구제 방법</h2>
+  <p>이용자는 개인정보 침해로 인한 구제를 받기 위하여 개인정보분쟁조정위원회, 한국인터넷진흥원 개인정보침해신고센터 등에 분쟁해결이나 상담 등을 신청할 수 있습니다.</p>
+  <ul>
+    <li>개인정보분쟁조정위원회: 1833-6972 (www.kopico.go.kr)</li>
+    <li>개인정보침해신고센터: 118 (privacy.kisa.or.kr)</li>
+    <li>대검찰청: 1301 (www.spo.go.kr)</li>
+    <li>경찰청: 182 (ecrm.cyber.go.kr)</li>
+  </ul>
+
+  <h2>12. 개인정보 처리방침의 변경</h2>
+  <p>이 개인정보 처리방침은 시행일로부터 적용되며, 법령 및 방침에 따른 변경내용의 추가, 삭제 및 정정이 있는 경우에는 변경사항의 시행 7일 전부터 공지사항을 통하여 고지할 것입니다.</p>
+</div>
+</body>
+</html>
