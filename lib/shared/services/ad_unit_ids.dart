@@ -14,11 +14,14 @@ class AdUnitIds {
   static const String _testInterstitial =
       'ca-app-pub-3940256099942544/1033173712';
 
-  // ── 프로덕션 ID (TODO: AdMob 콘솔에서 발급 받아 채울 것)
-  static const String _realBanner = '';
-  static const String _realInterstitial = '';
+  // ── 프로덕션 ID (apps.admob.com에서 발급, 2026-05-10)
+  static const String _realBanner =
+      'ca-app-pub-6803274578103536/6399207215';
+  static const String _realInterstitial =
+      'ca-app-pub-6803274578103536/2428172611';
 
-  /// 출시 시 false로 변경. true 상태로 출시하면 수익 0원.
+  /// 베타 배포 동안엔 true 유지 — 자기 광고 클릭이 invalid traffic으로 잡혀
+  /// 계정 정지될 수 있음. Play Store 정식 출시 직전에만 false로 전환.
   static const bool useTestIds = true;
 
   static String get banner => useTestIds ? _testBanner : _realBanner;

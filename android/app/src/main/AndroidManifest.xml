@@ -30,11 +30,12 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
-        <!-- AdMob App ID — TEST ID. Replace with real ID before Play Store release.
-             Real ID is registered at https://apps.admob.com → Apps → Add app -->
+        <!-- AdMob App ID — registered at apps.admob.com.
+             Ad unit IDs are managed in lib/shared/services/ad_unit_ids.dart
+             (test/real toggle gated by AdUnitIds.useTestIds). -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="ca-app-pub-6803274578103536~8993580968" />
 
         <!-- Home screen widgets — 3 variants. Data fed by Flutter via home_widget. -->
         <receiver
