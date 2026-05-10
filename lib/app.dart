@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/router/app_router.dart';
@@ -13,6 +14,14 @@ class FortuneApp extends ConsumerWidget {
       title: '오늘의 관상',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark,
+      // Material 위젯(showDatePicker, showTimePicker 등)을 한국어로 표시.
+      locale: const Locale('ko'),
+      supportedLocales: const [Locale('ko'), Locale('en')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       routerConfig: ref.watch(appRouterProvider),
     );
   }
