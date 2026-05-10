@@ -165,6 +165,7 @@ export const dailyFortune = functions
 
       const uid = context.auth.uid;
       const today = todayInKorea();
+
       const cacheRef = db
         .collection('users')
         .doc(uid)
