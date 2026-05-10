@@ -59,16 +59,22 @@ function todayInKorea(): string {
   }).format(new Date());
 }
 
+/// 오늘의 총운 목표 점수 (30~100). Claude가 매번 60~75 안전대로 수렴하는 걸
+/// 막기 위해 서버에서 미리 결정 후 프롬프트에 주입.
+function targetTotalScore(): number {
+  // 30-100 균등 분포 → 5개 헤드라인 버킷에 ~20%씩 배분.
+  return 30 + Math.floor(Math.random() * 71);
+}
+
 async function callClaude(
   request: DailyFortuneRequest,
   today: string,
 ): Promise<DailyFortuneResponse> {
-  // 매 호출마다 다른 시드 → 캐시 히트 시엔 동일 결과 (동일 시드 안 씀)이지만,
-  // 캐시 미스(매일 첫 호출)에선 어제·그제와 다른 표현으로 분기 유도.
   const dayOfWeek = ['일', '월', '화', '수', '목', '금', '토'][
     new Date().getUTCDay()
   ];
   const seed = Math.random().toString(36).slice(2, 10);
+  const targetTotal = targetTotalScore();
 
   const userMessage = [
     `생년월일: ${request.birthDate.slice(0, 10)}`,
@@ -78,6 +84,8 @@ async function callClaude(
       : '태어난 시간: 모름',
     `오늘 날짜: ${today} (${dayOfWeek}요일)`,
     `seed: ${seed}`,
+    `오늘의 총운 목표: ${targetTotal}점 (±3 이내). 재물·연애·건강은 이 평균을`,
+    '중심으로 자연스럽게 변주 (예: 한두 영역은 +10, 다른 한두 영역은 -10).',
     '',
     '이 사람의 오늘 운세를 작성해주세요.',
     '어제·그제와 어휘·관점·조언 영역이 겹치지 않게 새롭게 써주세요.',
