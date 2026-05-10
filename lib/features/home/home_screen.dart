@@ -9,6 +9,8 @@ import '../../shared/services/fortune_service.dart';
 import '../../shared/services/user_profile_service.dart';
 import '../../shared/widgets/fortune_card.dart';
 import '../../shared/widgets/info_sheet.dart';
+import '../face_reading/face_reading_controller.dart';
+import '../face_reading/face_reading_service.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -60,10 +62,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     await ads.markResultAdShownToday();
   }
 
+  Future<void> _refreshFortune() async {
+    final profile = ref.read(userProfileProvider).asData?.value;
+    if (profile == null) return;
+    try {
+      // 캐시 비우고 Claude 새로 호출 — 실패하면 기존 캐시 유지됨.
+      await ref.read(fortuneServiceProvider).refreshDailyFortune(profile);
+    } catch (_) {
+      // 에러는 invalidate 후 provider 재평가에서 ErrorBody로 노출됨.
+    }
+    if (!mounted) return;
+    ref.invalidate(dailyFortuneProvider);
+  }
+
   Future<void> _resetProfile() async {
+    // 프로필 + 운세·관상 캐시 + 메모리 상태 모두 정리.
+    // 그러지 않으면 새 프로필로 재진입했을 때 이전 사용자의 관상이 보임.
     await ref.read(userProfileServiceProvider).clear();
+    await ref.read(fortuneServiceProvider).clearLocalCache();
+    await ref.read(faceReadingServiceProvider).clearLocalCache();
+    ref.read(faceReadingResultProvider.notifier).clear();
     ref.invalidate(userProfileProvider);
     ref.invalidate(dailyFortuneProvider);
+    ref.invalidate(resolvedFaceReadingProvider);
     if (mounted) context.go('/onboarding');
   }
 
@@ -78,7 +99,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: '운세 다시 받기',
-            onPressed: () => ref.invalidate(dailyFortuneProvider),
+            onPressed: _refreshFortune,
           ),
           IconButton(
             icon: const Icon(Icons.info_outline),

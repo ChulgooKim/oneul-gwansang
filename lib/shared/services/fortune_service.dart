@@ -88,6 +88,12 @@ class FortuneService {
     return result;
   }
 
+  /// 로컬 운세 캐시 삭제. 프로필 리셋 시 사용.
+  Future<void> clearLocalCache() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_cacheKey);
+  }
+
   Future<DailyFortune> _callFunction(UserProfile profile) async {
     final auth = FirebaseAuth.instance.currentUser;
     debugPrint('[fortune] calling fn — uid=${auth?.uid ?? "NULL"}, '

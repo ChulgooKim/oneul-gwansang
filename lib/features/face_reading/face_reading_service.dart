@@ -110,6 +110,14 @@ class FaceReadingService {
     }
   }
 
+  /// 로컬 관상 캐시 삭제 (현재 uid 기준). 프로필 리셋 시 사용.
+  Future<void> clearLocalCache() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('$_cachePrefix${user.uid}');
+  }
+
   Future<FaceReading?> _readLocalCache(String uid) async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString('$_cachePrefix$uid');
