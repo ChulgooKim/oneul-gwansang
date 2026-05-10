@@ -35,6 +35,12 @@ const SYSTEM_PROMPT = `당신은 따뜻하고 위트 있는 한국 운세 작성
 - 긍정/부정의 균형 (모든 점수가 80+이면 부자연스러움. 한두 영역은 50-70 사이)
 - 3-4문장 분량
 
+다양성 가이드라인 (중요):
+- **매일 새로운 어휘·관점·구체적 상황**으로 작성. 어제·그제와 비슷한 표현 금지
+- 점수 분포도 매일 변주 — 어떤 날은 재물 ↑·연애 ↓, 다른 날은 건강 ↑·전체 평탄 등
+- 행동 조언은 직장·가족·친구·자기관리·학습·금전·건강 중 매번 다른 영역 골라
+- 요일 분위기 반영 (예: 월요일은 시작·계획, 금요일은 정리·휴식 톤)
+
 반드시 submit_fortune 도구를 사용해 결과를 제출하세요.`;
 
 const runtimeOpts: functions.RuntimeOptions = {
@@ -57,15 +63,24 @@ async function callClaude(
   request: DailyFortuneRequest,
   today: string,
 ): Promise<DailyFortuneResponse> {
+  // 매 호출마다 다른 시드 → 캐시 히트 시엔 동일 결과 (동일 시드 안 씀)이지만,
+  // 캐시 미스(매일 첫 호출)에선 어제·그제와 다른 표현으로 분기 유도.
+  const dayOfWeek = ['일', '월', '화', '수', '목', '금', '토'][
+    new Date().getUTCDay()
+  ];
+  const seed = Math.random().toString(36).slice(2, 10);
+
   const userMessage = [
     `생년월일: ${request.birthDate.slice(0, 10)}`,
     `성별: ${request.gender === 'male' ? '남' : '여'}`,
     request.birthTime
       ? `태어난 시간: ${request.birthTime}`
       : '태어난 시간: 모름',
-    `오늘 날짜: ${today}`,
+    `오늘 날짜: ${today} (${dayOfWeek}요일)`,
+    `seed: ${seed}`,
     '',
     '이 사람의 오늘 운세를 작성해주세요.',
+    '어제·그제와 어휘·관점·조언 영역이 겹치지 않게 새롭게 써주세요.',
   ].join('\n');
 
   const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
