@@ -102,6 +102,8 @@ async function callClaude(
     `seed: ${seed}`,
     `오늘의 총운 목표: ${targetTotal}점 (±3 이내). 재물·연애·건강은 이 평균을`,
     '중심으로 자연스럽게 변주 (예: 한두 영역은 +10, 다른 한두 영역은 -10).',
+    '**모든 점수는 0~100 사이만 가능. 어떤 경우에도 100 초과 금지.**',
+    '총운이 90 이상일 땐 변주 폭을 줄여 100 넘지 않게 조정할 것.',
     '',
     '이 사람의 오늘 운세를 작성해주세요.',
     '어제·그제와 어휘·관점·조언 영역이 겹치지 않게 새롭게 써주세요.',
@@ -186,7 +188,22 @@ async function callClaude(
     output_tokens: response.usage.output_tokens,
   });
 
-  return toolUse.input as DailyFortuneResponse;
+  // Claude가 schema의 minimum/maximum을 strict하게 따르지 않을 때가 있어
+  // 0-100 범위로 강제 클램프 (예: 재물 105점 같은 outlier 방지).
+  const raw = toolUse.input as DailyFortuneResponse;
+  const clamp = (n: unknown): number =>
+    Math.max(0, Math.min(100, Math.round(Number(n) || 0)));
+  return {
+    headline: String(raw.headline ?? ''),
+    subline: String(raw.subline ?? ''),
+    fortune: String(raw.fortune ?? ''),
+    scores: {
+      wealth: clamp(raw.scores?.wealth),
+      love: clamp(raw.scores?.love),
+      health: clamp(raw.scores?.health),
+      total: clamp(raw.scores?.total),
+    },
+  };
 }
 
 export const dailyFortune = functions
