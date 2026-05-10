@@ -30,12 +30,14 @@ class FortuneShareService {
     required DailyFortune fortune,
     FaceReading? faceReading,
     UserProfile? profile,
+    bool hideDailyFortune = false,
     String shareText = '오늘의 운세 결과 공유! #오늘의관상',
   }) async {
     final bytes = await captureFortuneCardPng(
       fortune: fortune,
       faceReading: faceReading,
       profile: profile,
+      hideDailyFortune: hideDailyFortune,
     );
 
     final dir = await getTemporaryDirectory();
@@ -57,6 +59,7 @@ class FortuneShareService {
     required DailyFortune fortune,
     FaceReading? faceReading,
     UserProfile? profile,
+    bool hideDailyFortune = false,
   }) async {
     const size = Size(_shareLogicalWidth, _shareLogicalHeight);
     return _renderWidgetToPng(
@@ -78,6 +81,7 @@ class FortuneShareService {
                 faceReading: faceReading,
                 profile: profile,
                 variant: FortuneCardVariant.sharePreview,
+                hideDailyFortune: hideDailyFortune,
               ),
             ),
           ),

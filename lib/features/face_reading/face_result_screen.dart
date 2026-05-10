@@ -117,6 +117,7 @@ class _ShareSectionState extends State<_ShareSection> {
         fortune: fortune,
         faceReading: face,
         profile: profile,
+        hideDailyFortune: true,
       );
     } catch (e) {
       if (mounted) {
@@ -166,6 +167,7 @@ class _ReadingBlock extends ConsumerWidget {
           fortune: fortune,
           faceReading: face,
           profile: profile,
+          hideDailyFortune: true,
         );
       },
     );

@@ -39,12 +39,17 @@ class FortuneCard extends StatelessWidget {
   final FortuneCardVariant variant;
   final UserProfile? profile;
 
+  /// 관상 결과 화면처럼 일일 운세를 숨기고 관상만 강조하고 싶을 때 true.
+  /// home 변종에는 영향 없음 (애초에 daily-only).
+  final bool hideDailyFortune;
+
   const FortuneCard({
     super.key,
     required this.fortune,
     this.faceReading,
     this.variant = FortuneCardVariant.result,
     this.profile,
+    this.hideDailyFortune = false,
   });
 
   @override
@@ -57,12 +62,14 @@ class FortuneCard extends StatelessWidget {
           fortune: fortune,
           faceReading: faceReading,
           profile: profile,
+          hideDailyFortune: hideDailyFortune,
         );
       case FortuneCardVariant.sharePreview:
         return _SharePreviewCard(
           fortune: fortune,
           faceReading: faceReading,
           profile: profile,
+          hideDailyFortune: hideDailyFortune,
         );
     }
   }
@@ -152,86 +159,97 @@ class _ResultCard extends StatelessWidget {
   final DailyFortune fortune;
   final FaceReading? faceReading;
   final UserProfile? profile;
+  final bool hideDailyFortune;
 
   const _ResultCard({
     required this.fortune,
     this.faceReading,
     this.profile,
+    this.hideDailyFortune = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final showDaily = !hideDailyFortune;
     return _CardShell(
       padding: const EdgeInsets.fromLTRB(22, 26, 22, 26),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 헤더 — 점수 + 한 줄 평
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              _ScoreBadge(score: fortune.scores.total, size: 92),
-              const SizedBox(width: 18),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const _EyebrowLabel('오늘의 총운'),
-                    const SizedBox(height: 6),
-                    Text(
-                      scoreHeadline(fortune.scores.total),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        height: 1.2,
+          // 일일 운세 헤더 (점수 + 한 줄 평) — 관상-only 화면에선 숨김
+          if (showDaily) ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                _ScoreBadge(score: fortune.scores.total, size: 92),
+                const SizedBox(width: 18),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const _EyebrowLabel('오늘의 총운'),
+                      const SizedBox(height: 6),
+                      Text(
+                        scoreHeadline(fortune.scores.total),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          height: 1.2,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      scoreSubline(fortune.scores.total),
-                      style: const TextStyle(
-                        color: Colors.white60,
-                        fontSize: 13,
+                      const SizedBox(height: 4),
+                      Text(
+                        scoreSubline(fortune.scores.total),
+                        style: const TextStyle(
+                          color: Colors.white60,
+                          fontSize: 13,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+              ],
+            ),
+            if (profile != null) ...[
+              const SizedBox(height: 16),
+              _ProfileChip(profile: profile!),
             ],
-          ),
-          if (profile != null) ...[
-            const SizedBox(height: 16),
-            _ProfileChip(profile: profile!),
-          ],
-          const SizedBox(height: 22),
-          const _SectionDivider(),
-          const SizedBox(height: 18),
-
-          // 관상 결과가 있으면 먼저 — 관상 결과 화면이라는 맥락이 우선.
-          if (faceReading != null) ...[
-            _FaceReadingSection(reading: faceReading!),
             const SizedBox(height: 22),
             const _SectionDivider(),
             const SizedBox(height: 18),
+          ] else if (profile != null) ...[
+            // 관상-only일 때는 가벼운 프로필 칩만 상단에
+            _ProfileChip(profile: profile!),
+            const SizedBox(height: 18),
           ],
 
-          // 오늘의 운세 본문
-          const _SectionHeading(label: '오늘의 운세', icon: Icons.auto_awesome),
-          const SizedBox(height: 10),
-          Text(
-            fortune.fortune,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 15,
-              height: 1.7,
-            ),
-          ),
+          // 관상 결과
+          if (faceReading != null) _FaceReadingSection(reading: faceReading!),
 
-          const SizedBox(height: 22),
-          const _SectionHeading(label: '세부 점수', icon: Icons.bar_chart_rounded),
-          const SizedBox(height: 12),
-          _ScoreBars(scores: fortune.scores),
+          // 일일 운세 본문 + 세부 점수 — 관상-only 화면에선 숨김
+          if (showDaily) ...[
+            if (faceReading != null) ...[
+              const SizedBox(height: 22),
+              const _SectionDivider(),
+              const SizedBox(height: 18),
+            ],
+            const _SectionHeading(label: '오늘의 운세', icon: Icons.auto_awesome),
+            const SizedBox(height: 10),
+            Text(
+              fortune.fortune,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 15,
+                height: 1.7,
+              ),
+            ),
+            const SizedBox(height: 22),
+            const _SectionHeading(
+                label: '세부 점수', icon: Icons.bar_chart_rounded),
+            const SizedBox(height: 12),
+            _ScoreBars(scores: fortune.scores),
+          ],
         ],
       ),
     );
@@ -246,11 +264,13 @@ class _SharePreviewCard extends StatelessWidget {
   final DailyFortune fortune;
   final FaceReading? faceReading;
   final UserProfile? profile;
+  final bool hideDailyFortune;
 
   const _SharePreviewCard({
     required this.fortune,
     this.faceReading,
     this.profile,
+    this.hideDailyFortune = false,
   });
 
   @override
@@ -312,42 +332,44 @@ class _SharePreviewCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 22),
 
-                  // 점수 배지 + 헤드라인 (가로 배치 — 세로 절약)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      _ScoreBadge(
-                        score: fortune.scores.total,
-                        size: 108,
-                        labelSize: 11,
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const _EyebrowLabel('오늘의 총운'),
-                            const SizedBox(height: 6),
-                            Text(
-                              scoreHeadline(fortune.scores.total),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                height: 1.25,
-                              ),
-                            ),
-                          ],
+                  // 일일 운세 헤더 — 관상 공유에선 숨김
+                  if (!hideDailyFortune) ...[
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        _ScoreBadge(
+                          score: fortune.scores.total,
+                          size: 108,
+                          labelSize: 11,
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 22),
-                  const _SectionDivider(),
-                  const SizedBox(height: 18),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const _EyebrowLabel('오늘의 총운'),
+                              const SizedBox(height: 6),
+                              Text(
+                                scoreHeadline(fortune.scores.total),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  height: 1.25,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 22),
+                    const _SectionDivider(),
+                    const SizedBox(height: 18),
+                  ],
 
-                  // 관상 결과 (있을 때만) — 동물상 뱃지 + 풀 디스크립션
+                  // 관상 결과 (있을 때만)
                   if (faceReading != null) ...[
                     Center(
                       child: _AnimalBadge(
@@ -364,34 +386,36 @@ class _SharePreviewCard extends StatelessWidget {
                         height: 1.6,
                       ),
                     ),
-                    const SizedBox(height: 18),
-                    const _SectionDivider(),
-                    const SizedBox(height: 18),
+                    if (!hideDailyFortune) ...[
+                      const SizedBox(height: 18),
+                      const _SectionDivider(),
+                      const SizedBox(height: 18),
+                    ],
                   ],
 
-                  // 오늘의 운세 본문 — 풀 텍스트
-                  const _SectionHeading(
-                    label: '오늘의 운세',
-                    icon: Icons.auto_awesome,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    fortune.fortune,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      height: 1.7,
+                  // 일일 운세 본문 + 세부 점수 — 관상 공유에선 숨김
+                  if (!hideDailyFortune) ...[
+                    const _SectionHeading(
+                      label: '오늘의 운세',
+                      icon: Icons.auto_awesome,
                     ),
-                  ),
-
-                  const Spacer(),
-
-                  // 세부 점수
-                  _ScoreBars(
-                    scores: fortune.scores,
-                    compact: true,
-                    onDark: true,
-                  ),
+                    const SizedBox(height: 8),
+                    Text(
+                      fortune.fortune,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        height: 1.7,
+                      ),
+                    ),
+                    const Spacer(),
+                    _ScoreBars(
+                      scores: fortune.scores,
+                      compact: true,
+                      onDark: true,
+                    ),
+                  ] else
+                    const Spacer(),
                   const SizedBox(height: 18),
 
                   // Watermark
