@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/user_profile.dart';
+import '../utils/score_copy.dart';
 import 'user_profile_service.dart';
 import 'widget_service.dart';
 
@@ -42,10 +43,29 @@ class DailyFortune {
   final String fortune;
   final FortuneScores scores;
 
-  const DailyFortune({required this.fortune, required this.scores});
+  /// AI가 생성한 한 줄 헤드라인. 구버전 캐시엔 없을 수 있음 → null.
+  final String? headline;
+
+  /// AI가 생성한 한 줄 서브라인. 구버전 캐시엔 없을 수 있음 → null.
+  final String? subline;
+
+  const DailyFortune({
+    required this.fortune,
+    required this.scores,
+    this.headline,
+    this.subline,
+  });
+
+  /// UI에 표시할 헤드라인. AI 생성본이 있으면 그걸, 없으면 점수 기반 fallback.
+  String get displayHeadline => headline ?? scoreHeadline(scores.total);
+
+  /// UI에 표시할 서브라인. 같은 fallback 정책.
+  String get displaySubline => subline ?? scoreSubline(scores.total);
 
   factory DailyFortune.fromJson(Map<String, dynamic> json) => DailyFortune(
         fortune: json['fortune'] as String,
+        headline: json['headline'] as String?,
+        subline: json['subline'] as String?,
         scores: FortuneScores.fromJson(
           Map<String, dynamic>.from(json['scores'] as Map),
         ),
@@ -53,6 +73,8 @@ class DailyFortune {
 
   Map<String, dynamic> toJson() => {
         'fortune': fortune,
+        if (headline != null) 'headline': headline,
+        if (subline != null) 'subline': subline,
         'scores': scores.toJson(),
       };
 }

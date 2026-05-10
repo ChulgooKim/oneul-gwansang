@@ -27,14 +27,8 @@ class WidgetService {
         HomeWidget.saveWidgetData<int>('wealth', scores.wealth),
         HomeWidget.saveWidgetData<int>('love', scores.love),
         HomeWidget.saveWidgetData<int>('health', scores.health),
-        HomeWidget.saveWidgetData<String>(
-          'headline',
-          scoreHeadline(scores.total),
-        ),
-        HomeWidget.saveWidgetData<String>(
-          'subline',
-          scoreSubline(scores.total),
-        ),
+        HomeWidget.saveWidgetData<String>('headline', fortune.displayHeadline),
+        HomeWidget.saveWidgetData<String>('subline', fortune.displaySubline),
         HomeWidget.saveWidgetData<String>('dateLabel', todayLabelKR()),
       ]);
 

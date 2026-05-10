@@ -103,7 +103,7 @@ class _HomeCard extends StatelessWidget {
                     const _EyebrowLabel('오늘의 총운'),
                     const SizedBox(height: 4),
                     Text(
-                      scoreHeadline(fortune.scores.total),
+                      fortune.displayHeadline,
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 18,
@@ -190,7 +190,7 @@ class _ResultCard extends StatelessWidget {
                       const _EyebrowLabel('오늘의 총운'),
                       const SizedBox(height: 6),
                       Text(
-                        scoreHeadline(fortune.scores.total),
+                        fortune.displayHeadline,
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 22,
@@ -200,7 +200,7 @@ class _ResultCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        scoreSubline(fortune.scores.total),
+                        fortune.displaySubline,
                         style: const TextStyle(
                           color: Colors.white60,
                           fontSize: 13,
@@ -351,7 +351,7 @@ class _SharePreviewCard extends StatelessWidget {
                               const _EyebrowLabel('오늘의 총운'),
                               const SizedBox(height: 6),
                               Text(
-                                scoreHeadline(fortune.scores.total),
+                                fortune.displayHeadline,
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 18,
