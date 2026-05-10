@@ -13,8 +13,15 @@ class FaceReading {
   });
 
   /// 카테고리에 대응하는 시스템 이모지. 알 수 없는 카테고리면 ✨.
-  /// 추후 커스텀 일러스트로 교체할 때 같은 키로 이미지 매핑하면 됨.
+  /// 이미지 로드 실패 시 fallback으로도 사용.
   String get emoji => _emojiMap[category] ?? '✨';
+
+  /// 카테고리에 대응하는 일러스트 PNG의 asset 경로.
+  /// 매핑 없으면 null → UI는 emoji fallback 사용.
+  String? get imageAsset {
+    final file = _imageFileMap[category];
+    return file == null ? null : 'assets/face_categories/$file';
+  }
 
   static const Map<String, String> _emojiMap = {
     '강아지상': '🐶',
@@ -29,6 +36,22 @@ class FaceReading {
     '용상': '🐲',
     '학상': '🦢',
     '원숭이상': '🐵',
+  };
+
+  // 한글 카테고리 → 영문 파일명. 인코딩 안전성 위해 영문으로 저장.
+  static const Map<String, String> _imageFileMap = {
+    '강아지상': 'puppy.png',
+    '고양이상': 'cat.png',
+    '여우상': 'fox.png',
+    '토끼상': 'rabbit.png',
+    '사슴상': 'deer.png',
+    '말상': 'horse.png',
+    '곰상': 'bear.png',
+    '호랑이상': 'tiger.png',
+    '늑대상': 'wolf.png',
+    '용상': 'dragon.png',
+    '학상': 'crane.png',
+    '원숭이상': 'monkey.png',
   };
 
   Map<String, dynamic> toJson() => {

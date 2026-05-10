@@ -375,6 +375,7 @@ class _SharePreviewCard extends StatelessWidget {
                       child: _AnimalBadge(
                         emoji: faceReading!.emoji,
                         label: faceReading!.category,
+                        imageAsset: faceReading!.imageAsset,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -806,6 +807,7 @@ class _FaceReadingSection extends StatelessWidget {
           child: _AnimalBadge(
             emoji: reading.emoji,
             label: reading.category,
+            imageAsset: reading.imageAsset,
           ),
         ),
         const SizedBox(height: 16),
@@ -822,21 +824,27 @@ class _FaceReadingSection extends StatelessWidget {
   }
 }
 
-/// 12 동물상 이모지 + 카테고리 라벨을 담은 큰 뱃지.
-/// 추후 커스텀 일러스트로 교체할 때 emoji 자리를 Image.asset으로 바꾸면 됨.
+/// 12 동물상 일러스트 + 카테고리 라벨을 담은 큰 뱃지.
+/// 일러스트가 누락됐거나 로드 실패면 시스템 이모지로 fallback.
 class _AnimalBadge extends StatelessWidget {
   final String emoji;
   final String label;
-  const _AnimalBadge({required this.emoji, required this.label});
+  final String? imageAsset;
+  const _AnimalBadge({
+    required this.emoji,
+    required this.label,
+    this.imageAsset,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final asset = imageAsset;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 92,
-          height: 92,
+          width: 140,
+          height: 140,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: RadialGradient(
@@ -849,15 +857,25 @@ class _AnimalBadge extends StatelessWidget {
             ),
             border: Border.all(color: _gold.withValues(alpha: 0.5), width: 1.5),
           ),
+          clipBehavior: Clip.antiAlias,
           alignment: Alignment.center,
-          child: Text(emoji, style: const TextStyle(fontSize: 56)),
+          child: asset != null
+              ? Image.asset(
+                  asset,
+                  width: 132,
+                  height: 132,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) =>
+                      Text(emoji, style: const TextStyle(fontSize: 80)),
+                )
+              : Text(emoji, style: const TextStyle(fontSize: 80)),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Text(
           label,
           style: const TextStyle(
             color: Colors.white,
-            fontSize: 22,
+            fontSize: 24,
             fontWeight: FontWeight.w800,
             letterSpacing: 0.4,
           ),
