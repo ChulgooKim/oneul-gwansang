@@ -347,12 +347,15 @@ class _SharePreviewCard extends StatelessWidget {
                   const _SectionDivider(),
                   const SizedBox(height: 18),
 
-                  // 관상 결과 (있을 때만) — 카테고리 + 풀 디스크립션
+                  // 관상 결과 (있을 때만) — 동물상 뱃지 + 풀 디스크립션
                   if (faceReading != null) ...[
-                    Row(
-                      children: [_CategoryPill(label: faceReading!.category)],
+                    Center(
+                      child: _AnimalBadge(
+                        emoji: faceReading!.emoji,
+                        label: faceReading!.category,
+                      ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     Text(
                       faceReading!.description,
                       style: const TextStyle(
@@ -749,34 +752,6 @@ class _ProfileChip extends StatelessWidget {
   }
 }
 
-class _CategoryPill extends StatelessWidget {
-  final String label;
-  const _CategoryPill({required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [_gold.withValues(alpha: 0.2), _purple.withValues(alpha: 0.3)],
-        ),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: _gold.withValues(alpha: 0.5)),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.5,
-        ),
-      ),
-    );
-  }
-}
-
 class _FaceReadingSection extends StatelessWidget {
   final FaceReading reading;
   const _FaceReadingSection({required this.reading});
@@ -786,12 +761,11 @@ class _FaceReadingSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
+        const Row(
           children: [
-            const Icon(Icons.face_retouching_natural,
-                size: 16, color: _goldSoft),
-            const SizedBox(width: 8),
-            const Text(
+            Icon(Icons.face_retouching_natural, size: 16, color: _goldSoft),
+            SizedBox(width: 8),
+            Text(
               '관상',
               style: TextStyle(
                 color: Colors.white,
@@ -800,17 +774,68 @@ class _FaceReadingSection extends StatelessWidget {
                 letterSpacing: 0.4,
               ),
             ),
-            const SizedBox(width: 10),
-            _CategoryPill(label: reading.category),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
+        // 큰 동물상 이모지 뱃지 + 카테고리 라벨
+        Center(
+          child: _AnimalBadge(
+            emoji: reading.emoji,
+            label: reading.category,
+          ),
+        ),
+        const SizedBox(height: 16),
         Text(
           reading.description,
           style: const TextStyle(
             color: Colors.white,
             fontSize: 14,
             height: 1.7,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 12 동물상 이모지 + 카테고리 라벨을 담은 큰 뱃지.
+/// 추후 커스텀 일러스트로 교체할 때 emoji 자리를 Image.asset으로 바꾸면 됨.
+class _AnimalBadge extends StatelessWidget {
+  final String emoji;
+  final String label;
+  const _AnimalBadge({required this.emoji, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 92,
+          height: 92,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(
+              colors: [
+                _gold.withValues(alpha: 0.35),
+                _purple.withValues(alpha: 0.25),
+                Colors.transparent,
+              ],
+              stops: const [0, 0.6, 1],
+            ),
+            border: Border.all(color: _gold.withValues(alpha: 0.5), width: 1.5),
+          ),
+          alignment: Alignment.center,
+          child: Text(emoji, style: const TextStyle(fontSize: 56)),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.4,
           ),
         ),
       ],
