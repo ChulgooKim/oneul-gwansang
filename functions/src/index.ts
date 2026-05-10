@@ -403,46 +403,50 @@ export const analyzeFace = functions
       const bucket = admin.storage().bucket();
       const file = bucket.file(storagePath);
 
-      // 다운로드
-      let buffer: Buffer;
-      try {
-        const [data] = await file.download();
-        buffer = data;
-      } catch (e) {
-        functions.logger.error('Storage download failed', {
-          uid,
-          storagePath,
-          error: String(e),
-        });
-        throw new functions.https.HttpsError(
-          'not-found',
-          '사진을 찾을 수 없습니다',
-        );
-      }
-
-      // 5MB 가드 (Vision 토큰 비용 관리)
-      if (buffer.length > 5 * 1024 * 1024) {
-        await file.delete().catch(() => undefined);
-        throw new functions.https.HttpsError(
-          'invalid-argument',
-          '사진이 너무 큽니다 (최대 5MB)',
-        );
-      }
-
-      const mediaType = detectMediaType(storagePath);
-      const base64 = buffer.toString('base64');
-
-      functions.logger.info('Face cache miss — calling Claude Vision', {
-        uid,
-        bytes: buffer.length,
-        mediaType,
-      });
-
+      // 어떤 경로(다운로드 실패·크기 초과·Vision 실패·캐시 쓰기 실패)로 끝나든
+      // Storage 사진은 반드시 삭제 (개인정보처리방침 약속).
       let result: FaceReadingResponse;
       try {
+        // 메타데이터로 사이즈 먼저 확인 — 5MB 초과면 다운로드 자체 안 함
+        const [metadata] = await file.getMetadata();
+        const size = parseInt(String(metadata.size ?? '0'), 10);
+        if (size > 5 * 1024 * 1024) {
+          throw new functions.https.HttpsError(
+            'invalid-argument',
+            '사진이 너무 큽니다 (최대 5MB)',
+          );
+        }
+
+        // 다운로드
+        let buffer: Buffer;
+        try {
+          const [bytes] = await file.download();
+          buffer = bytes;
+        } catch (e) {
+          functions.logger.error('Storage download failed', {
+            uid,
+            storagePath,
+            error: String(e),
+          });
+          throw new functions.https.HttpsError(
+            'not-found',
+            '사진을 찾을 수 없습니다',
+          );
+        }
+
+        const mediaType = detectMediaType(storagePath);
+        const base64 = buffer.toString('base64');
+
+        functions.logger.info('Face cache miss — calling Claude Vision', {
+          uid,
+          bytes: buffer.length,
+          mediaType,
+        });
+
         result = await callClaudeFace(base64, mediaType);
       } finally {
-        // 성공/실패 무관하게 임시 사진 삭제 (개인정보 보호 요구)
+        // catch에서 throw해도 여기 거쳐서 삭제 시도. 메타데이터 조회 실패
+        // (이미 삭제됐거나 권한 없음) 등의 경로에서도 안전.
         await file.delete().catch((e) => {
           functions.logger.warn('Storage delete failed', {
             uid,

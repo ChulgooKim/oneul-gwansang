@@ -1,0 +1,20 @@
+rules_version = '2';
+
+// 모든 쓰기는 Cloud Functions의 Admin SDK로 수행 (룰 우회).
+// 클라이언트는 자기 관상 캐시 read만 허용.
+//
+// 일일 운세 캐시(`users/{uid}/dailyFortune/*`)는 클라이언트가 직접 접근하지 않음 →
+// 명시적 allow 없음 → 묵시적 deny.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 관상 결과 캐시 — 본인 것만 읽기 허용.
+    // 쓰기는 Admin SDK(서버 함수)에서만.
+    match /users/{userId}/faceReading/{docId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
+    }
+
+    // 그 외 모든 경로는 묵시적으로 거부 (Firestore 기본 동작).
+  }
+}
