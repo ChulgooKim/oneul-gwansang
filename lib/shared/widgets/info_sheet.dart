@@ -1,10 +1,21 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import '../../features/face_reading/face_reading_controller.dart';
+import '../../features/face_reading/face_reading_service.dart';
 
 const _privacyUrl =
     'https://chulgookim.github.io/oneul-gwansang/privacy.html';
 const _termsUrl = 'https://chulgookim.github.io/oneul-gwansang/terms.html';
 const _contactEmail = 'kcgkyg@gmail.com';
+
+const List<String> _categories = [
+  '강아지상', '고양이상', '여우상', '토끼상',
+  '사슴상', '말상', '곰상', '호랑이상',
+  '늑대상', '용상', '학상', '원숭이상',
+];
 
 /// 홈 화면 정보·정책 바텀 시트.
 /// AppBar의 정보 아이콘을 탭했을 때 노출.
@@ -15,7 +26,7 @@ Future<void> showInfoSheet(
   return showModalBottomSheet<void>(
     context: context,
     backgroundColor: const Color(0xFF1A1424),
-    isScrollControlled: false,
+    isScrollControlled: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -23,7 +34,7 @@ Future<void> showInfoSheet(
   );
 }
 
-class _InfoSheet extends StatelessWidget {
+class _InfoSheet extends ConsumerWidget {
   final VoidCallback onResetProfile;
   const _InfoSheet({required this.onResetProfile});
 
@@ -32,8 +43,39 @@ class _InfoSheet extends StatelessWidget {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
+  Future<void> _showCategoryPicker(BuildContext ctx, WidgetRef ref) async {
+    final picked = await showDialog<String>(
+      context: ctx,
+      builder: (dctx) => SimpleDialog(
+        backgroundColor: const Color(0xFF1A1424),
+        title: const Text(
+          '관상 강제 카테고리',
+          style: TextStyle(color: Colors.white, fontSize: 16),
+        ),
+        children: _categories
+            .map((cat) => SimpleDialogOption(
+                  onPressed: () => Navigator.of(dctx).pop(cat),
+                  child: Text(cat, style: const TextStyle(color: Colors.white)),
+                ))
+            .toList(),
+      ),
+    );
+    if (picked == null) return;
+    await ref
+        .read(faceReadingServiceProvider)
+        .overrideCategoryForScreenshot(picked);
+    ref.read(faceReadingResultProvider.notifier).clear();
+    ref.invalidate(resolvedFaceReadingProvider);
+    if (ctx.mounted) {
+      Navigator.of(ctx).pop();
+      ScaffoldMessenger.of(ctx).showSnackBar(
+        SnackBar(content: Text('$picked 으로 변경됨. 관상 보기 다시 진입하면 적용됨.')),
+      );
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
@@ -93,6 +135,14 @@ class _InfoSheet extends StatelessWidget {
                 onResetProfile();
               },
             ),
+            // debug 빌드에만 노출 — 스크린샷 캡처용 카테고리 강제 변경 도구.
+            if (kDebugMode)
+              _InfoTile(
+                icon: Icons.science_outlined,
+                label: '관상 강제 카테고리 (debug)',
+                danger: true,
+                onTap: () => _showCategoryPicker(context, ref),
+              ),
           ],
         ),
       ),
